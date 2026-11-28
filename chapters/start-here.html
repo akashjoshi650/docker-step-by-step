@@ -1,0 +1,113 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How these notes are organised, and how they grow as I learn</li>
+<li>What Docker is, in one minute, and the problem it solves</li>
+<li>The four words you'll hear all the time: image, container, Dockerfile, registry</li>
+</ul>
+</div>
+<p>Welcome! These are my Docker notes, written while I learn. They're for <strong>beginners</strong>: if a word sounds scary, it gets explained the first time it shows up. You don't need to know Linux or servers. If you can open a terminal and type a command, you're ready.</p>
+<h2 id="start-here--how-every-station-works">How every station works</h2>
+<p>Each chapter is a station on the map. At every station you'll find the same things:</p>
+<ul>
+<li><strong>"Think of it like…" boxes</strong> that explain an idea with something from everyday life.</li>
+<li><strong>Commands and files, one step at a time.</strong> Every code block has a <strong>Copy</strong> button.</li>
+<li><strong>Live demos</strong> you can click right inside the page, so you can <em>see</em> what Docker is doing.</li>
+<li><strong>"Things that broke" boxes</strong>: real errors I hit while learning, and how I fixed them.</li>
+<li><strong>A short quiz</strong> at the end. Click an answer to check yourself.</li>
+<li><strong>A "Remember" list</strong>: the few things to keep from the station.</li>
+</ul>
+<p>When you finish a station, press <strong>Mark this station as done</strong> at the bottom. Your progress shows on the map on the home page (it's saved in this browser only).</p>
+<h2 id="start-here--docker-in-one-minute">Docker in one minute</h2>
+<p>You build an app on your laptop. It works. You send it to a friend, or put it on a server, and it breaks: a different Node version, a missing library, a setting that only exists on your machine. Every developer has said it: <strong>"but it works on my machine!"</strong></p>
+<p>Docker's answer is simple: <strong>ship the machine setup together with the app.</strong> You pack your code <em>and</em> everything it needs to run (the right Node version, the libraries, the settings) into one standard box. That box runs the same way on your laptop, your friend's laptop and a server.</p>
+<div class="box analogy">
+<p class="box-t">Think of it like a Mumbai dabbawala&#x27;s tiffin</p>
+<p>The dabbawalas deliver lakhs of lunches every day without mixing them up. They don't care what's inside: dal, rice, rotis. Every tiffin is the <strong>same standard box</strong>, so it can be carried, stacked and delivered the same way. A Docker container is that tiffin for software: whatever's inside (a Node app, a Python app, a database), Docker can start, stop and move it the same way.</p>
+</div>
+<p>The quickest way to see it: with Docker installed, this one command downloads a tiny test app and runs it.</p>
+<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>hello-world
+</code></pre></div>
+
+<h2 id="start-here--the-four-words-you-ll-hear-all-the-time">The four words you'll hear all the time</h2>
+<table>
+<thead>
+<tr>
+<th>Word</th>
+<th>What it is</th>
+<th>Everyday version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Image</strong></td>
+<td>A read-only package: your app plus everything it needs</td>
+<td>The recipe and packed ingredients</td>
+</tr>
+<tr>
+<td><strong>Container</strong></td>
+<td>A running copy of an image</td>
+<td>The dish actually being cooked</td>
+</tr>
+<tr>
+<td><strong>Dockerfile</strong></td>
+<td>A text file with the steps to build an image</td>
+<td>The written recipe card</td>
+</tr>
+<tr>
+<td><strong>Registry</strong></td>
+<td>An online store of images, like Docker Hub</td>
+<td>A shop where you get recipe packs</td>
+</tr>
+</tbody>
+</table>
+<p>The most important pair is <strong>image vs container</strong>. One image can start many containers, and a container can be stopped, started and thrown away without ever changing the image. Try it:</p>
+<div class="demo" data-demo="imagecontainer"></div>
+<div class="box key">
+<p class="box-t">The big idea</p>
+<p>An <strong>image</strong> never changes. A <strong>container</strong> is a running copy with its own scratch space on top. Delete the container and anything written inside it is gone. That's why later stations talk about <strong>volumes</strong>: the way to keep data safe outside a container.</p>
+</div>
+<h2 id="start-here--how-these-notes-grow">How these notes grow</h2>
+<p>The map on the home page shows the whole route, but most stations are <strong>dashed</strong> at first. Each one lights up when I reach that part of my tutorial and write it up. So this guide is a record of real learning, mistakes included.</p>
+<p>Here's what a "Things that broke" box looks like:</p>
+<div class="box broke">
+<p class="box-t">Docker commands fail on Windows right after a restart</p>
+<p><strong>What happened:</strong> <code>docker ps</code> printed an error about not being able to connect to the Docker engine.</p>
+<p><strong>Why:</strong> the <code>docker</code> command is only a client. It talks to the Docker engine, which runs inside <strong>Docker Desktop</strong>, and Docker Desktop wasn't open yet.</p>
+<p><strong>Fix:</strong> start Docker Desktop, wait until it says the engine is running, then run the command again.</p>
+</div>
+<h2 id="start-here--a-study-plan-that-works">A study plan that works</h2>
+<ol>
+<li><strong>Watch, then type every command yourself.</strong> Docker is learned in the terminal, not by watching.</li>
+<li><strong>Read the matching station here</strong> to make sure the <em>why</em> is clear.</li>
+<li><strong>Break things on purpose.</strong> Stop a container, delete it, run it again. Containers are cheap to throw away.</li>
+<li><strong>Write down every error.</strong> Each one becomes a "Things that broke" box, and they're great stories for interviews.</li>
+<li><strong>Dockerise one of your own projects</strong> once you reach Compose. Recruiters love seeing a <code>Dockerfile</code> and <code>docker-compose.yml</code> in your repos.</li>
+</ol>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What problem does Docker mainly solve?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It makes your code run faster</button>
+<button class="opt" type="button" data-i="1">An app that works on one machine but breaks on another</button>
+<button class="opt" type="button" data-i="2">It writes the Dockerfile for you</button>
+</div><p class="exp" hidden>Docker packs the app together with everything it needs, so it runs the same way everywhere.</p></div>
+<div class="q" data-correct="1"><p class="qt">You run <code>docker run my-app</code> three times. What do you have now?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Three images</button>
+<button class="opt" type="button" data-i="1">One image and three containers</button>
+<button class="opt" type="button" data-i="2">One container, started three times</button>
+</div><p class="exp" hidden>Every <code>docker run</code> creates a new container from the same image.</p></div>
+<div class="q" data-correct="2"><p class="qt">You write a file inside a container, then delete the container with <code>docker rm</code>. What happens to the file?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's saved into the image</button>
+<button class="opt" type="button" data-i="1">It moves to the next container you start</button>
+<button class="opt" type="button" data-i="2">It's gone, along with the container</button>
+</div><p class="exp" hidden>A container's own files live only as long as the container. To keep data, you'll use volumes (a later station).</p></div>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Docker packs an app <strong>and</strong> its setup into one standard box, so it runs the same everywhere.</li>
+<li><strong>Image</strong> = read-only recipe. <strong>Container</strong> = a running copy of it.</li>
+<li>One image can start many containers. Changing a container never changes the image.</li>
+<li>Deleting a container deletes the files written inside it.</li>
+<li>The <code>docker</code> command is a client; Docker Desktop runs the engine it talks to.</li>
+</ul>
+</div>

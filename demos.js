@@ -1,0 +1,268 @@
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const frame = (el, title, sub, inner) => {
+  el.innerHTML = `<p class="demo-h">Live demo: ${esc(title)}</p><p class="demo-sub">${sub}</p>${inner}`;
+};
+const $ = (el, s) => el.querySelector(s);
+const hex = (n) => Array.from({ length: n }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+const ADJ = ["jolly", "brave", "quirky", "sleepy", "eager", "zen", "happy", "clever", "calm", "bold"];
+const SCI = ["raman", "bose", "bhabha", "sarabhai", "ramanujan", "kalam", "curie", "turing", "hopper", "lovelace"];
+const dockerName = (used) => {
+  for (;;) {
+    const n = ADJ[Math.floor(Math.random() * ADJ.length)] + "_" + SCI[Math.floor(Math.random() * SCI.length)];
+    if (!used.has(n)) return n;
+  }
+};
+
+/* Small fake terminal shared by demos. term.cmd("docker ps") then term.out("text", "ok"|"bad"|"dim") */
+const makeTerm = (box) => ({
+  cmd(c) { box.insertAdjacentHTML("beforeend", `<div><span class="pr">$</span> ${esc(c)}</div>`); box.scrollTop = box.scrollHeight; },
+  out(t, cls = "") { box.insertAdjacentHTML("beforeend", `<div class="${cls}">${esc(t)}</div>`); box.scrollTop = box.scrollHeight; },
+  clear() { box.innerHTML = ""; },
+});
+const table = (rows) => {
+  const w = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i]).length)));
+  return rows.map((r) => r.map((c, i) => String(c).padEnd(w[i] + 3)).join("").trimEnd()).join("\n");
+};
+
+window.Demos = {
+  /* ---------- one image, many containers ---------- */
+  imagecontainer(el) {
+    const IMAGE = "my-app:1.0", IMG_ID = hex(12);
+    let ctrs = [], used = new Set();
+    frame(el, "one image, many containers",
+      "The image is the recipe. Every <code>docker run</code> makes a new container from it. Write a file inside one container, then run another and see what it gets.",
+      `<div class="row">
+        <button class="dbtn pri" data-a="run">docker run -d ${IMAGE}</button>
+        <button class="dbtn" data-a="ps">docker ps</button>
+        <button class="dbtn" data-a="psa">docker ps -a</button>
+        <button class="dbtn" data-a="images">docker images</button>
+        <button class="dbtn" data-a="reset">Reset</button>
+      </div>
+      <div style="display:grid;gap:12px">
+        <div class="pane"><h4>Image (read-only)</h4>
+          <div class="img-card" style="max-width:320px"><b>${IMAGE}</b>ID ${IMG_ID}<br>Files: <code>app.js</code>, <code>package.json</code><br><small style="color:var(--muted)">Never changes when containers change.</small></div>
+          <h4 style="margin-top:14px">Containers made from it</h4><div class="boxes" data-ctrs></div></div>
+        <div class="pane"><h4>Terminal</h4><div class="term" data-term></div></div>
+      </div>`);
+    const term = makeTerm($(el, "[data-term]"));
+    const paint = () => {
+      const box = $(el, "[data-ctrs]");
+      if (!ctrs.length) { box.innerHTML = `<p class="empty">No containers yet. Press <b>docker run</b>.</p>`; return; }
+      box.innerHTML = ctrs.map((c, i) => `
+        <div class="ctr ${c.up ? "" : "off"}" style="--c:var(--blue)">
+          <b>${esc(c.name)}</b>
+          <span class="mono" style="font-size:12.5px">${c.id}</span> · <span class="${c.up ? "st-run" : "st-exit"}">${c.up ? "Up" : "Exited"}</span><br>
+          Files: app.js, package.json${c.notes ? ", <b style='display:inline'>notes.txt</b>" : ""}
+          <div class="mini">
+            <button type="button" data-a="write" data-i="${i}" ${c.up && !c.notes ? "" : "disabled"}>write notes.txt</button>
+            <button type="button" data-a="${c.up ? "stop" : "start"}" data-i="${i}">${c.up ? "stop" : "start"}</button>
+            <button type="button" data-a="rm" data-i="${i}">rm</button>
+          </div>
+        </div>`).join("");
+    };
+    const ps = (all) => {
+      const list = ctrs.filter((c) => all || c.up);
+      term.out(table([["CONTAINER ID", "IMAGE", "STATUS", "NAMES"], ...list.map((c) => [c.id, IMAGE, c.up ? "Up" : "Exited (0)", c.name])]), "ok");
+      if (!all && ctrs.some((c) => !c.up)) term.out("(stopped containers are hidden; add -a to see them)", "dim");
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      const a = b.dataset.a, c = ctrs[Number(b.dataset.i)];
+      if (a === "run") {
+        const n = { id: hex(12), name: dockerName(used), up: true, notes: false };
+        used.add(n.name); ctrs.push(n);
+        term.cmd(`docker run -d ${IMAGE}`); term.out(n.id + hex(52));
+        if (ctrs.some((x) => x.notes)) term.out(`↳ ${n.name} starts fresh from the image: no notes.txt inside.`, "dim");
+      }
+      if (a === "ps") { term.cmd("docker ps"); ps(false); }
+      if (a === "psa") { term.cmd("docker ps -a"); ps(true); }
+      if (a === "images") {
+        term.cmd("docker images");
+        term.out(table([["REPOSITORY", "TAG", "IMAGE ID", "SIZE"], ["my-app", "1.0", IMG_ID, "182MB"]]), "ok");
+        term.out(`(still one image, whatever happens to the ${ctrs.length} container${ctrs.length === 1 ? "" : "s"})`, "dim");
+      }
+      if (a === "write") {
+        c.notes = true;
+        term.cmd(`docker exec ${c.name} sh -c "echo hello > notes.txt"`);
+        term.out(`notes.txt now exists inside ${c.name} only. The image is unchanged.`, "dim");
+      }
+      if (a === "stop") { c.up = false; term.cmd(`docker stop ${c.name}`); term.out(c.name); term.out("Stopped, not deleted: its files (and notes.txt) are kept.", "dim"); }
+      if (a === "start") { c.up = true; term.cmd(`docker start ${c.name}`); term.out(c.name); if (c.notes) term.out("notes.txt is still there.", "dim"); }
+      if (a === "rm") {
+        term.cmd(`docker rm ${c.name}`);
+        if (c.up) { term.out(`Error: ${c.name} is still running. Stop it first, or force it with docker rm -f.`, "bad"); }
+        else {
+          ctrs = ctrs.filter((x) => x !== c);
+          term.out(c.name);
+          term.out(`Container gone${c.notes ? ", and notes.txt went with it" : ""}. The image is still there.`, "dim");
+        }
+      }
+      if (a === "reset") { ctrs = []; used = new Set(); term.clear(); term.out("Ready. Try docker run a few times.", "dim"); }
+      paint();
+    });
+    term.out("Ready. Try docker run a few times.", "dim");
+    paint();
+  },
+
+  /* ---------- Dockerfile: what each line does, and when ---------- */
+  dockerfile(el) {
+    const L = [
+      ["FROM", "node", "build", "Start from the official <b>node</b> image on Docker Hub: a small Linux system with Node.js and npm already installed. Everything else is built on top of it."],
+      ["WORKDIR", "/node-app", "build", "Create the folder <code>/node-app</code> inside the image and make it the current folder. Every later command (COPY, RUN, CMD) runs from here."],
+      ["COPY", ". /node-app", "build", "Copy everything from the build context (the <code>.</code> in <code>docker build .</code>, so your project folder) into <code>/node-app</code> in the image. Because WORKDIR is already <code>/node-app</code>, <code>COPY . .</code> would do the same."],
+      ["RUN", "npm install", "build", "Run a command <b>while the image is being built</b>. Here it installs express and body-parser, so the image ships with its node_modules ready."],
+      ["EXPOSE", "80", "docs", "Only a <b>note</b> saying 'this app listens on port 80'. It does <b>not</b> open the port on your computer. You still need <code>-p</code> when you run it (see the last section)."],
+      ["CMD", '["node", "server.js"]', "run", "The command to run <b>when a container starts</b>, not during the build. It starts the Express server. There can be only one CMD; the last one wins."],
+    ];
+    const WHEN = { build: ["w-build", "docker build"], run: ["w-run", "docker run"], docs: ["w-docs", "just a note"] };
+    frame(el, "the Dockerfile, line by line", "Click any line to see what it does. Then press <b>docker build .</b> and <b>docker run</b> to see which lines run at which moment.", `
+      <div class="row"><button class="dbtn pri" data-a="build">docker build .</button><button class="dbtn" data-a="run">docker run 609987c</button></div>
+      <div class="panes">
+        <div class="dfile">${L.map((l, i) => `<button type="button" data-i="${i}"><span><span class="k">${l[0]}</span> ${esc(l[1])}</span><span class="when ${WHEN[l[2]][0]}">${WHEN[l[2]][1]}</span></button>`).join("")}</div>
+        <div class="pane"><h4>What this line does</h4><div data-exp><span class="empty">Click a line on the left.</span></div></div>
+      </div>
+      <div class="term" data-term style="margin-top:12px;height:170px"></div>`);
+    const term = makeTerm($(el, "[data-term]"));
+    const btns = [...el.querySelectorAll(".dfile button")];
+    const show = (i) => {
+      btns.forEach((b, j) => b.classList.toggle("on", j === i));
+      $(el, "[data-exp]").innerHTML = `<p style="margin:0 0 6px"><b class="mono">${L[i][0]} ${esc(L[i][1])}</b></p><p style="margin:0">${L[i][3]}</p>`;
+    };
+    let timers = [];
+    const light = (idxs, lines) => {
+      timers.forEach(clearTimeout); timers = [];
+      btns.forEach((b) => b.classList.remove("lit"));
+      lines.forEach(([t, cls, i], k) => timers.push(setTimeout(() => {
+        btns.forEach((b) => b.classList.remove("lit"));
+        if (i !== undefined) { btns[i].classList.add("lit"); show(i); }
+        term.out(t, cls);
+      }, 420 * k)));
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.i !== undefined) return show(Number(b.dataset.i));
+      if (b.dataset.a === "build") {
+        term.clear(); term.cmd("docker build .");
+        light([], [["[1/4] FROM docker.io/library/node", "", 0], ["[2/4] WORKDIR /node-app", "", 1], ["[3/4] COPY . /node-app", "", 2],
+          ["[4/4] RUN npm install   → added 58 packages", "", 3], ["EXPOSE 80 recorded as a note in the image", "dim", 4],
+          ["CMD saved for later. It does NOT run now.", "dim", 5], ["writing image sha256:609987c… done", "ok"]]);
+      }
+      if (b.dataset.a === "run") {
+        term.clear(); term.cmd("docker run 609987c");
+        light([], [["new container from image 609987c", "dim"], ["running CMD: node server.js", "ok", 5], ["(server listening on port 80 inside the container; the terminal now 'hangs' because it's attached to the server)", "dim"]]);
+      }
+    });
+  },
+
+  /* ---------- ports: why localhost doesn't work without -p ---------- */
+  ports(el) {
+    let map = null, running = false;
+    frame(el, "publishing a port with -p", "Start the container in different ways, then try to open the app from your browser.", `
+      <div class="row">
+        <button class="dbtn" data-a="none">docker run 609987c</button>
+        <button class="dbtn" data-a="80">docker run -p 80:80 609987c</button>
+        <button class="dbtn" data-a="3000">docker run -p 3000:80 609987c</button>
+      </div>
+      <div class="panes">
+        <div class="machine"><h4>Your computer (host)</h4>
+          <div data-host></div>
+          <div class="cbox"><h4>Container (its own little network)</h4><div class="portline ok" data-cport>Express app listening on port 80</div></div>
+        </div>
+        <div class="fakebrowser"><div class="bar"><button class="dbtn" data-go="80" style="min-height:34px">Open localhost:80</button><button class="dbtn" data-go="3000" style="min-height:34px">Open localhost:3000</button><span data-url>about:blank</span></div><div class="view" data-view><span class="empty">Start a container, then open a URL.</span></div></div>
+      </div>`);
+    const paint = () => {
+      $(el, "[data-cport]").textContent = running ? "Express app listening on port 80" : "(no container running)";
+      $(el, "[data-host]").innerHTML = !running ? `<div class="portline">Nothing running yet.</div>`
+        : map ? `<div class="portline ok">localhost:${map} ➜ forwards to the container's port 80</div>`
+        : `<div class="portline">No ports published. Nothing on your computer leads into the container.</div>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.a) {
+        running = true; map = b.dataset.a === "none" ? null : b.dataset.a;
+        el.querySelectorAll("[data-a]").forEach((x) => x.classList.toggle("pri", x === b));
+        $(el, "[data-view]").innerHTML = `<span class="empty">Container started. Now open a URL.</span>`;
+      }
+      if (b.dataset.go) {
+        const port = b.dataset.go;
+        $(el, "[data-url]").textContent = `http://localhost:${port}`;
+        const ok = running && map === port;
+        $(el, "[data-view]").innerHTML = ok
+          ? `<div class="goal"><h5>My Course Goal</h5><p>Learn Docker!</p></div><p class="empty" style="margin:8px 0 0">It works: port ${port} on your computer is forwarded to port 80 in the container.</p>`
+          : `<p style="margin:0;font-weight:800">This site can't be reached</p><p class="empty" style="margin:6px 0 0">localhost refused to connect. ${!running ? "No container is running." : map ? `You published port ${map}, not ${port}.` : "The app is running, but only inside the container. Nothing on port " + port + " of your computer leads to it."}</p>`;
+      }
+      paint();
+    });
+    paint();
+  },
+
+  /* ---------- the full flow with the goals app ---------- */
+  fullflow(el) {
+    const NAME = "condescending_wozniak";
+    let step = 0, up = false, published = false, goal = "Learn Docker!", built = false;
+    const S = [
+      { t: "Go to the project folder", cmd: 'cd "1. nodejs-app-starting-setup"', out: [], note: "Run every command from inside the folder that holds the Dockerfile." },
+      { t: "Build the image", cmd: "docker build .", out: [["[1/4] FROM docker.io/library/node"], ["[2/4] WORKDIR /node-app"], ["[3/4] COPY . /node-app"], ["[4/4] RUN npm install"], ["writing image sha256:609987c… done", "ok"]], fx: () => (built = true), note: "Docker follows the Dockerfile and saves the result as an image. Note the ID: 609987c." },
+      { t: "Check the image exists", cmd: "docker images", out: [["REPOSITORY   TAG      IMAGE ID       SIZE", "ok"], ["<none>       <none>   609987c…       1.1GB", "ok"]], note: "No name or tag yet (<none>), so we use the ID. Naming images comes in a later station." },
+      { t: "Run it with the port published", cmd: "docker run -p 80:80 609987c", out: [["(terminal is now attached to the running server)", "dim"]], fx: () => { up = true; published = true; }, note: "A new container starts and runs CMD: node server.js. -p 80:80 connects your computer's port 80 to the container's port 80." },
+      { t: "Open the app in the browser", cmd: null, out: [], note: "Open http://localhost on the right. Type a new goal and press Set Course Goal: it works!" },
+      { t: "See the running container (2nd terminal)", cmd: "docker ps", out: [["CONTAINER ID   IMAGE     STATUS        PORTS                NAMES", "ok"], [`4f2a9c1d8e7b   609987c   Up 2 minutes  0.0.0.0:80->80/tcp   ${NAME}`, "ok"]], note: "The PORTS column now shows the arrow 0.0.0.0:80->80/tcp: your port 80 leads into the container." },
+      { t: "Stop the container", cmd: `docker stop ${NAME}`, out: [[NAME]], fx: () => { up = false; }, note: "Refresh the browser: the site is gone, because nothing is running any more." },
+      { t: "Start it again", cmd: `docker start ${NAME}`, out: [[NAME]], fx: () => { up = true; goal = "Learn Docker!"; }, note: "The same container starts again (port mapping included). But look at the goal: it's back to \"Learn Docker!\". The goal lived only in the server's memory, so a restart wiped it. Keeping data safe is what volumes are for (a later station)." },
+    ];
+    frame(el, "the full flow with my goals app", "Press <b>Next step</b> to go from project folder to running app. The browser on the right really works: try setting a goal.", `
+      <div class="row"><button class="dbtn pri" data-a="next">Next step</button><button class="dbtn" data-a="reset">Start over</button><span class="meta" data-step></span></div>
+      <p data-note style="margin:0 0 12px;font-weight:600"></p>
+      <div class="panes">
+        <div class="term" data-term style="height:260px"></div>
+        <div class="fakebrowser"><div class="bar"><button class="dbtn" data-a="open" style="min-height:34px">Open / refresh localhost</button><span>http://localhost</span></div><div class="view" data-view><span class="empty">Not opened yet.</span></div></div>
+      </div>`);
+    const term = makeTerm($(el, "[data-term]"));
+    const page = () => {
+      const v = $(el, "[data-view]");
+      if (!(up && published)) {
+        v.innerHTML = `<p style="margin:0;font-weight:800">This site can't be reached</p><p class="empty" style="margin:6px 0 0">localhost refused to connect.${built ? "" : " (Nothing has been built or run yet.)"}</p>`;
+        return;
+      }
+      v.innerHTML = `<div class="goal"><h5>My Course Goal</h5><p data-g></p></div>
+        <form data-f style="margin-top:10px;display:grid;gap:6px"><label style="font-weight:700;font-size:14px">Course Goal<input data-i type="text" style="display:block;width:100%;margin-top:4px;min-height:38px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);font:inherit;background:var(--bg);color:var(--ink)"></label>
+        <button class="dbtn" style="background:#2f005a;color:#fff;border-color:#2f005a">Set Course Goal</button></form>`;
+      $(el, "[data-g]").textContent = goal;
+      $(el, "[data-f]").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = $(el, "[data-i]").value.trim();
+        if (!val) return;
+        goal = val;
+        term.out(val, "dim");
+        term.out(`↑ server.js logged the new goal (console.log in the container)`, "dim");
+        page();
+      });
+    };
+    const paint = () => {
+      $(el, "[data-step]").textContent = step < S.length ? `Step ${step + 1} of ${S.length}: ${S[step].t}` : "All done!";
+      $(el, "[data-note]").textContent = step === 0 ? "Press Next step to begin." : S[step - 1].note;
+      $(el, '[data-a="next"]').disabled = step >= S.length;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-a]");
+      if (!b) return;
+      if (b.dataset.a === "next" && step < S.length) {
+        const s = S[step];
+        if (s.cmd) term.cmd(s.cmd);
+        s.out.forEach(([t, c]) => term.out(t, c || ""));
+        if (s.fx) s.fx();
+        step++;
+        if (step === 5 || (step > 5 && $(el, "[data-view] .goal, [data-view] p"))) page();
+      }
+      if (b.dataset.a === "open") page();
+      if (b.dataset.a === "reset") { step = 0; up = published = built = false; goal = "Learn Docker!"; term.clear(); $(el, "[data-view]").innerHTML = `<span class="empty">Not opened yet.</span>`; }
+      paint();
+    });
+    paint();
+  },
+};
+}

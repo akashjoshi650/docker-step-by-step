@@ -1,0 +1,128 @@
+{
+  "parts": [
+    {
+      "name": "Getting started",
+      "color": "blue"
+    },
+    {
+      "name": "Images and containers",
+      "color": "amber"
+    },
+    {
+      "name": "Data and volumes",
+      "color": "green"
+    },
+    {
+      "name": "Networking and Compose",
+      "color": "red"
+    },
+    {
+      "name": "Ship it",
+      "color": "purple"
+    }
+  ],
+  "stations": [
+    {
+      "id": "start-here",
+      "title": "Start Here",
+      "short": "Start here",
+      "part": 0
+    },
+    {
+      "id": "why-docker",
+      "title": "Why Docker? Containers vs Virtual Machines",
+      "short": "Why Docker",
+      "part": 0
+    },
+    {
+      "id": "install",
+      "title": "Installing Docker (Windows + WSL 2)",
+      "short": "Install",
+      "part": 0
+    },
+    {
+      "id": "images-containers",
+      "title": "What Are Containers and Images?",
+      "short": "Images & containers",
+      "part": 1
+    },
+    {
+      "id": "layers-cache",
+      "title": "Layers and the Build Cache",
+      "short": "Layers & cache",
+      "part": 1
+    },
+    {
+      "id": "managing",
+      "title": "Managing Images and Containers",
+      "short": "Managing",
+      "part": 1
+    },
+    {
+      "id": "docker-hub",
+      "title": "Docker Hub: Push and Pull",
+      "short": "Docker Hub",
+      "part": 1
+    },
+    {
+      "id": "volumes",
+      "title": "Volumes and Bind Mounts",
+      "short": "Volumes",
+      "part": 2
+    },
+    {
+      "id": "env-config",
+      "title": "Arguments and Environment Variables",
+      "short": "ARG & ENV",
+      "part": 2
+    },
+    {
+      "id": "networking",
+      "title": "Container Networking",
+      "short": "Networking",
+      "part": 3
+    },
+    {
+      "id": "compose",
+      "title": "Docker Compose",
+      "short": "Compose",
+      "part": 3
+    },
+    {
+      "id": "multi-container",
+      "title": "A Multi-Container App",
+      "short": "Multi-container",
+      "part": 3
+    },
+    {
+      "id": "utility",
+      "title": "Utility Containers",
+      "short": "Utility containers",
+      "part": 3
+    },
+    {
+      "id": "multi-stage",
+      "title": "Multi-Stage Builds",
+      "short": "Multi-stage",
+      "part": 4
+    },
+    {
+      "id": "deploy",
+      "title": "Deploying Containers",
+      "short": "Deploy",
+      "part": 4
+    },
+    {
+      "id": "kubernetes",
+      "title": "Kubernetes Basics",
+      "short": "Kubernetes",
+      "part": 4
+    },
+    {
+      "id": "job-ready",
+      "title": "Cheat Sheet and Interview Questions",
+      "short": "Job ready",
+      "part": 4
+    }
+  ]
+}
