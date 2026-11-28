@@ -1,0 +1,138 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>The everyday problems Docker solves for developers and teams</li>
+<li>What a container really is, compared with a virtual machine (VM)</li>
+<li>Why containers start in seconds and stay small</li>
+<li>Why Docker on Windows and Mac still uses a small Linux VM underneath</li>
+</ul>
+</div>
+<p>Before typing more commands, it helps to know <strong>why</strong> everyone uses Docker. It isn't magic: it fixes a handful of very ordinary, very annoying problems.</p>
+<h2 id="why-docker--the-problems-docker-solves">The problems Docker solves</h2>
+<h3>1. "But it works on my machine!"</h3>
+<p>Your app runs fine on your laptop. On your friend's laptop, or on the server, it crashes. The usual reasons:</p>
+<ul>
+<li>a <strong>different version</strong> of Node, Python or a database</li>
+<li>a <strong>missing library</strong> or system tool</li>
+<li>a <strong>different setting</strong> or environment variable</li>
+</ul>
+<p>With Docker, the app and <strong>everything it needs</strong> travel together in an image. If it runs in a container on your laptop, it runs the same way anywhere Docker runs.</p>
+<h3>2. Different projects need different versions</h3>
+<p>An old project needs Node 14, a new one needs Node 22, and a third needs a specific version of PostgreSQL. Installing all of them on one computer gets messy fast. With Docker, <strong>each project brings its own versions</strong> inside its own containers, and nothing is installed on your computer itself.</p>
+<h3>3. Setting up a team takes days</h3>
+<p>A new teammate joins. Without Docker they follow a long setup document, and something always goes wrong. With Docker, the setup <em>is</em> the <code>Dockerfile</code> (and later a <code>docker-compose.yml</code>): clone the repo, run one command, done.</p>
+<h3>4. Development and production drift apart</h3>
+<p>If your laptop runs one setup and the server runs another, bugs appear only in production. Shipping <strong>the same image</strong> to every environment keeps them identical.</p>
+<div class="box analogy">
+<p class="box-t">Think of it like a travel kit</p>
+<p>Instead of hoping every hotel has the right charger, toothbrush and medicines, you carry a kit with exactly what you need. A Docker image is the app's travel kit: wherever it goes, it brings its own Node version, libraries and settings.</p>
+</div>
+<h2 id="why-docker--containers-vs-virtual-machines">Containers vs virtual machines</h2>
+<p>You might think: "a <strong>virtual machine</strong> can do this too." A VM (like VirtualBox or VMware) runs a whole second computer inside yours, with its own operating system. That also gives isolation and the same setup everywhere. So why containers?</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Virtual machine</th>
+<th>Container</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What's inside</td>
+<td>A <strong>full operating system</strong> + your app</td>
+<td>Just your app + its libraries</td>
+</tr>
+<tr>
+<td>Kernel (the core of the OS)</td>
+<td>Its own</td>
+<td><strong>Shares the host's</strong> kernel</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Usually several <strong>GB</strong></td>
+<td>Often tens or hundreds of <strong>MB</strong></td>
+</tr>
+<tr>
+<td>Start-up time</td>
+<td>Like booting a computer: <strong>a minute or so</strong></td>
+<td>Like starting a program: <strong>seconds</strong></td>
+</tr>
+<tr>
+<td>How many per machine</td>
+<td>A few</td>
+<td>Many</td>
+</tr>
+<tr>
+<td>Sharing setup</td>
+<td>Share a big VM image</td>
+<td>Share a small <code>Dockerfile</code> or image</td>
+</tr>
+</tbody>
+</table>
+<p>The key difference: a VM <strong>pretends to be a whole computer</strong>, so each one boots and runs its own operating system. A container is just a <strong>normal process on your machine</strong> that the kernel keeps walled off, with its own files, network and limits. Nothing extra to boot, so it's light and fast.</p>
+<div class="box analogy">
+<p class="box-t">Think of it like houses vs flats</p>
+<p><strong>VMs are separate houses</strong>: each has its own foundation, plumbing and electricity, which is solid but expensive. <strong>Containers are flats in one building</strong>: each flat is private and locked, but they all share the building's foundation and pipes (the kernel). You can fit many more flats than houses on the same land.</p>
+</div>
+<div class="demo" data-demo="vmvscontainer"></div>
+<div class="box tip">
+<p class="box-t">VMs still have their place</p>
+<p>VMs give <strong>stronger isolation</strong> (separate kernels) and can run a completely different OS, like Windows inside Linux. Cloud servers are often VMs, and Docker containers run <strong>inside</strong> them. The two work together; they don't compete.</p>
+</div>
+<h2 id="why-docker--docker-on-windows-and-mac-a-small-linux-vm-underneath">Docker on Windows and Mac: a small Linux VM underneath</h2>
+<p>Containers share the <strong>Linux</strong> kernel, but Windows and macOS aren't Linux. So <strong>Docker Desktop</strong> quietly runs one small, lightweight Linux VM, and all your containers run inside that one VM. On Windows that VM is usually provided by <strong>WSL 2</strong> (Windows Subsystem for Linux).</p>
+<p>You don't manage this VM yourself. It's why you need to <strong>start Docker Desktop</strong> before <code>docker</code> commands work, and why installing Docker on Windows involves WSL 2 (next station).</p>
+<h2 id="why-docker--the-pieces-of-docker">The pieces of Docker</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Docker Engine</strong></td>
+<td>The background service that builds images and runs containers</td>
+</tr>
+<tr>
+<td><strong>Docker CLI</strong></td>
+<td>The <code>docker</code> command you type. It sends requests to the engine</td>
+</tr>
+<tr>
+<td><strong>Docker Desktop</strong></td>
+<td>The app for Windows and Mac: engine + CLI + the Linux VM + a dashboard</td>
+</tr>
+<tr>
+<td><strong>Docker Hub</strong></td>
+<td>The online library of images, like <code>node</code>, <code>nginx</code>, <code>postgres</code></td>
+</tr>
+</tbody>
+</table>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What is the main difference between a container and a virtual machine?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Containers can only run Node.js apps</button>
+<button class="opt" type="button" data-i="1">A container shares the host's kernel; a VM runs its own full operating system</button>
+<button class="opt" type="button" data-i="2">VMs are always faster than containers</button>
+</div><p class="exp" hidden>Because nothing extra boots, containers start in seconds and stay small.</p></div>
+<div class="q" data-correct="1"><p class="qt">Your team has projects that need Node 14 and Node 22. How does Docker help?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It upgrades the Node 14 project automatically</button>
+<button class="opt" type="button" data-i="1">Each project runs in its own containers with its own Node version, without installing either on your computer</button>
+<button class="opt" type="button" data-i="2">It doesn't: you must pick one version</button>
+</div><p class="exp" hidden>Each image carries its own Node version, so projects never fight over what's installed.</p></div>
+<div class="q" data-correct="0"><p class="qt">Why does Docker Desktop on Windows use WSL 2?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Containers need a Linux kernel, and WSL 2 provides one in a lightweight VM</button>
+<button class="opt" type="button" data-i="1">Windows can't run any programs without WSL 2</button>
+<button class="opt" type="button" data-i="2">WSL 2 is Docker's paid version</button>
+</div><p class="exp" hidden>All your containers run inside that one small Linux VM that Docker Desktop manages.</p></div>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Docker fixes "works on my machine", version clashes, slow team setup and dev/production differences.</li>
+<li>A <strong>VM</strong> runs a full OS of its own; a <strong>container</strong> shares the host's kernel and is just an isolated process.</li>
+<li>So containers are <strong>smaller</strong> (MB, not GB) and <strong>start in seconds</strong>.</li>
+<li>On Windows and Mac, Docker Desktop runs one small Linux VM (WSL 2 on Windows) that hosts all containers.</li>
+</ul>
+</div>

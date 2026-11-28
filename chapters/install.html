@@ -1,0 +1,116 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What your PC needs before installing Docker Desktop on Windows</li>
+<li>How to install or update WSL 2</li>
+<li>How to install Docker Desktop and check that it works</li>
+<li>The first errors people usually hit, and how to fix them</li>
+</ul>
+</div>
+<p>This station is for <strong>Windows</strong> (what I use). Mac and Linux are covered briefly at the end. Steps and menus can change between versions, so if a screen looks different, Docker's official install page is the source of truth: <a href="https://docs.docker.com/desktop/setup/install/windows-install/">docs.docker.com/desktop/setup/install/windows-install</a>.</p>
+<h2 id="install--1-check-your-pc-is-ready">1. Check your PC is ready</h2>
+<p>Docker Desktop runs its Linux VM through <strong>WSL 2</strong>, which needs <strong>hardware virtualization</strong> turned on.</p>
+<p><strong>Check it:</strong> open <strong>Task Manager → Performance → CPU</strong> and look for <strong>Virtualization: Enabled</strong>.</p>
+<p>If it says <strong>Disabled</strong>, you turn it on in your PC's BIOS/UEFI settings (often called <em>Intel VT-x</em>, <em>Intel Virtualization Technology</em> or <em>AMD SVM</em>). The way into the BIOS depends on the PC maker; search for your laptop model plus "enable virtualization".</p>
+<p>You also need a reasonably recent, 64-bit <strong>Windows 10 or Windows 11</strong>, kept up to date with Windows Update.</p>
+<h2 id="install--2-install-or-update-wsl-2">2. Install or update WSL 2</h2>
+<p>Open <strong>PowerShell as Administrator</strong> (right-click Start → <em>Terminal (Admin)</em>) and run:</p>
+<div class="hl"><pre><span></span><code><span class="n">wsl</span> <span class="p">-</span><span class="n">-install</span>
+</code></pre></div>
+
+<p>This turns on WSL and installs a default Linux distribution (Ubuntu). <strong>Restart your PC</strong> when it asks. If WSL is already installed, update it instead and check the version:</p>
+<div class="hl"><pre><span></span><code><span class="n">wsl</span> <span class="p">-</span><span class="n">-update</span>
+<span class="n">wsl</span> <span class="p">-</span><span class="n">-version</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">Keep WSL up to date</p>
+<p>Docker's docs ask for a recent WSL version (2.1.5 or later at the time of writing). <code>wsl --update</code> takes care of that.</p>
+</div>
+<h2 id="install--3-install-docker-desktop">3. Install Docker Desktop</h2>
+<ol>
+<li>Download <strong>Docker Desktop for Windows</strong> from <a href="https://www.docker.com/products/docker-desktop/">docker.com</a>.</li>
+<li>Run <strong>Docker Desktop Installer.exe</strong>. The recommended options are fine: <strong>WSL 2</strong> is the default backend.</li>
+<li>When it finishes, <strong>start Docker Desktop</strong> from the Start menu, accept the terms, and wait until the bottom-left shows that the <strong>engine is running</strong>. Signing in is optional.</li>
+</ol>
+<div class="box key">
+<p class="box-t">Docker Desktop must be running</p>
+<p>The <code>docker</code> command is only a client: it talks to the engine inside Docker Desktop. If Docker Desktop is closed, commands fail. You can set it to start when you sign in to Windows in <strong>Settings → General</strong>.</p>
+</div>
+<div class="box warn">
+<p class="box-t">License note</p>
+<p>Docker Desktop is free for personal use, learning, open-source and small businesses. Larger companies (more than 250 employees <strong>or</strong> more than $10 million a year in revenue) need a paid subscription to use it at work.</p>
+</div>
+<h2 id="install--4-check-that-it-works">4. Check that it works</h2>
+<p>Open a normal terminal (PowerShell, Command Prompt or VS Code's terminal) and run:</p>
+<div class="hl"><pre><span></span><code>docker --version
+</code></pre></div>
+
+<p>You should see something like <code>Docker version 2x.x.x</code>. Now run your first container:</p>
+<div class="hl"><pre><span></span><code>docker run hello-world
+</code></pre></div>
+
+<p>Docker can't find the <code>hello-world</code> image locally, <strong>pulls it</strong> from Docker Hub, starts a container, and prints <strong>"Hello from Docker!"</strong> with a short explanation of what just happened. The container then exits: its only job was to print that message.</p>
+<div class="hl"><pre><span></span><code>docker ps -a
+</code></pre></div>
+
+<p>shows that stopped <code>hello-world</code> container. You're ready.</p>
+<div class="box tip">
+<p class="box-t">Nice extra: the VS Code extension</p>
+<p>Install the <strong>Docker</strong> (or <strong>Container Tools</strong>) extension in VS Code. It highlights Dockerfiles, suggests instructions as you type, and shows your images and containers in a side panel.</p>
+</div>
+<h2 id="install--5-errors-i-might-hit">5. Errors I might hit</h2>
+<div class="box broke">
+<p class="box-t">&quot;error during connect&quot; / cannot connect to the Docker engine</p>
+<p><strong>What happened:</strong> any <code>docker</code> command prints an error about not being able to connect to the Docker daemon or engine.</p>
+<p><strong>Why:</strong> Docker Desktop isn't running (or is still starting).</p>
+<p><strong>Fix:</strong> open Docker Desktop and wait until the engine shows as running, then try again.</p>
+</div>
+<div class="box broke">
+<p class="box-t">Docker Desktop says virtualization or WSL isn&#x27;t available</p>
+<p><strong>What happened:</strong> Docker Desktop won't start and complains about virtualization, WSL 2 or the Linux VM.</p>
+<p><strong>Why:</strong> virtualization is off in the BIOS, or WSL is missing or outdated.</p>
+<p><strong>Fix:</strong> check <strong>Task Manager → Performance → CPU → Virtualization</strong>, turn it on in the BIOS if needed, then run <code>wsl --update</code> in an admin PowerShell and restart.</p>
+</div>
+<div class="box broke">
+<p class="box-t">Port 80 is already in use</p>
+<p><strong>What happened:</strong> <code>docker run -p 80:80 …</code> fails because the port is already allocated.</p>
+<p><strong>Why:</strong> something else on Windows (another container, or a program like IIS) is already using port 80.</p>
+<p><strong>Fix:</strong> stop the other container (<code>docker ps</code>, then <code>docker stop &lt;name&gt;</code>), or simply use another port on your side: <code>-p 3000:80</code>, then open <code>http://localhost:3000</code>.</p>
+</div>
+<h2 id="install--on-mac-or-linux">On Mac or Linux</h2>
+<ul>
+<li><strong>Mac:</strong> download Docker Desktop for Mac and pick the right chip: <strong>Apple silicon</strong> (M1/M2/M3/M4) or <strong>Intel</strong>. Drag it to Applications, start it, then run <code>docker run hello-world</code>.</li>
+<li><strong>Linux:</strong> you can install <strong>Docker Engine</strong> directly (no VM needed, because Linux already has the right kernel), following the steps for your distribution on docs.docker.com. Docker Desktop for Linux exists too.</li>
+</ul>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Where do you check whether hardware virtualization is on in Windows?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Control Panel → Programs</button>
+<button class="opt" type="button" data-i="1">Task Manager → Performance → CPU</button>
+<button class="opt" type="button" data-i="2">File Explorer → This PC</button>
+</div><p class="exp" hidden>It shows "Virtualization: Enabled" or "Disabled".</p></div>
+<div class="q" data-correct="0"><p class="qt">Which command installs WSL on a Windows PC that doesn't have it?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>wsl --install</code></button>
+<button class="opt" type="button" data-i="1"><code>docker install wsl</code></button>
+<button class="opt" type="button" data-i="2"><code>npm install wsl</code></button>
+</div><p class="exp" hidden>Run it in PowerShell as Administrator, then restart.</p></div>
+<div class="q" data-correct="1"><p class="qt">Every <code>docker</code> command fails with an error about connecting to the engine. What's the most likely cause?</p><div class="opts">
+<button class="opt" type="button" data-i="0">The image is broken</button>
+<button class="opt" type="button" data-i="1">Docker Desktop isn't running yet</button>
+<button class="opt" type="button" data-i="2">Your internet is off</button>
+</div><p class="exp" hidden>The CLI talks to the engine inside Docker Desktop, so start the app first.</p></div>
+<div class="q" data-correct="2"><p class="qt">What does <code>docker run hello-world</code> do the first time?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Opens a website</button>
+<button class="opt" type="button" data-i="1">Installs Docker</button>
+<button class="opt" type="button" data-i="2">Pulls the hello-world image, runs a container that prints a message, and the container exits</button>
+</div><p class="exp" hidden>A quick end-to-end test: pull, create, run, exit.</p></div>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Windows needs <strong>virtualization enabled</strong> and <strong>WSL 2</strong> (<code>wsl --install</code> or <code>wsl --update</code>).</li>
+<li>Install Docker Desktop with the default <strong>WSL 2</strong> backend, then <strong>start it</strong> before using <code>docker</code>.</li>
+<li>Test with <code>docker --version</code> and <code>docker run hello-world</code>.</li>
+<li>Most first errors: Docker Desktop not running, virtualization off, or a port already in use.</li>
+</ul>
+</div>

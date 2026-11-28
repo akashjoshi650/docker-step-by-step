@@ -27,52 +27,52 @@
 </ul>
 <p>Here's my full code.</p>
 <h3><code>package.json</code></h3>
-<div class="hl"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"docker-complete"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"main"</span><span class="p">:</span><span class="w"> </span><span class="s2">"server.js"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"author"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Maximilian Schwarzmüller / Academind GmbH"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"license"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MIT"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"express"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^4.17.1"</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"body-parser"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.19.0"</span>
-<span class="w">  </span><span class="p">}</span>
-<span class="p">}</span>
+<div class="hl"><pre><span></span><code><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;docker-complete&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1.0.0&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;description&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;main&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;server.js&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;author&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Maximilian Schwarzmüller / Academind GmbH&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;license&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MIT&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">  </span><span class="nt">&quot;dependencies&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">    </span><span class="nt">&quot;express&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;^4.17.1&quot;</span><span class="p">,</span><span class="w"></span>
+<span class="w">    </span><span class="nt">&quot;body-parser&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;1.19.0&quot;</span><span class="w"></span>
+<span class="w">  </span><span class="p">}</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 </code></pre></div>
 
 <p><code>dependencies</code> is the list <code>npm install</code> reads. In Docker, that happens at the <code>RUN npm install</code> step.</p>
 <h3><code>server.js</code></h3>
-<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'express'</span><span class="p">);</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">bodyParser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">require</span><span class="p">(</span><span class="s1">'body-parser'</span><span class="p">);</span>
+<div class="hl"><pre><span></span><code><span class="kd">const</span> <span class="nx">express</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;express&#39;</span><span class="p">);</span>
+<span class="kd">const</span> <span class="nx">bodyParser</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s1">&#39;body-parser&#39;</span><span class="p">);</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="kd">const</span> <span class="nx">app</span> <span class="o">=</span> <span class="nx">express</span><span class="p">();</span>
 
-<span class="kd">let</span><span class="w"> </span><span class="nx">userGoal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Learn Docker!'</span><span class="p">;</span>
+<span class="kd">let</span> <span class="nx">userGoal</span> <span class="o">=</span> <span class="s1">&#39;Learn Docker!&#39;</span><span class="p">;</span>
 
 <span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span>
-<span class="w">  </span><span class="nx">bodyParser</span><span class="p">.</span><span class="nx">urlencoded</span><span class="p">({</span>
-<span class="w">    </span><span class="nx">extended</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-<span class="w">  </span><span class="p">})</span>
+  <span class="nx">bodyParser</span><span class="p">.</span><span class="nx">urlencoded</span><span class="p">({</span>
+    <span class="nx">extended</span><span class="o">:</span> <span class="kc">false</span><span class="p">,</span>
+  <span class="p">})</span>
 <span class="p">);</span>
 
-<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">express</span><span class="p">.</span><span class="k">static</span><span class="p">(</span><span class="s1">'public'</span><span class="p">));</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">express</span><span class="p">.</span><span class="k">static</span><span class="p">(</span><span class="s1">&#39;public&#39;</span><span class="p">));</span>
 
-<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="sb">`</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">,</span> <span class="p">(</span><span class="nx">req</span><span class="p">,</span> <span class="nx">res</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+  <span class="nx">res</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="sb">`</span>
 <span class="sb">    &lt;html&gt;</span>
 <span class="sb">      &lt;head&gt;</span>
-<span class="sb">        &lt;link rel="stylesheet" href="styles.css"&gt;</span>
+<span class="sb">        &lt;link rel=&quot;stylesheet&quot; href=&quot;styles.css&quot;&gt;</span>
 <span class="sb">      &lt;/head&gt;</span>
 <span class="sb">      &lt;body&gt;</span>
 <span class="sb">        &lt;section&gt;</span>
 <span class="sb">          &lt;h2&gt;My Course Goal&lt;/h2&gt;</span>
 <span class="sb">          &lt;h3&gt;</span><span class="si">${</span><span class="nx">userGoal</span><span class="si">}</span><span class="sb">&lt;/h3&gt;</span>
 <span class="sb">        &lt;/section&gt;</span>
-<span class="sb">        &lt;form action="/store-goal" method="POST"&gt;</span>
-<span class="sb">          &lt;div class="form-control"&gt;</span>
+<span class="sb">        &lt;form action=&quot;/store-goal&quot; method=&quot;POST&quot;&gt;</span>
+<span class="sb">          &lt;div class=&quot;form-control&quot;&gt;</span>
 <span class="sb">            &lt;label&gt;Course Goal&lt;/label&gt;</span>
-<span class="sb">            &lt;input type="text" name="goal"&gt;</span>
+<span class="sb">            &lt;input type=&quot;text&quot; name=&quot;goal&quot;&gt;</span>
 <span class="sb">          &lt;/div&gt;</span>
 <span class="sb">          &lt;button&gt;Set Course Goal&lt;/button&gt;</span>
 <span class="sb">        &lt;/form&gt;</span>
@@ -81,11 +81,11 @@
 <span class="sb">  `</span><span class="p">);</span>
 <span class="p">});</span>
 
-<span class="nx">app</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/store-goal'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">enteredGoal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">.</span><span class="nx">goal</span><span class="p">;</span>
-<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">enteredGoal</span><span class="p">);</span>
-<span class="w">  </span><span class="nx">userGoal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">enteredGoal</span><span class="p">;</span>
-<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">redirect</span><span class="p">(</span><span class="s1">'/'</span><span class="p">);</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">&#39;/store-goal&#39;</span><span class="p">,</span> <span class="p">(</span><span class="nx">req</span><span class="p">,</span> <span class="nx">res</span><span class="p">)</span> <span class="p">=&gt;</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="nx">enteredGoal</span> <span class="o">=</span> <span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">.</span><span class="nx">goal</span><span class="p">;</span>
+  <span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">enteredGoal</span><span class="p">);</span>
+  <span class="nx">userGoal</span> <span class="o">=</span> <span class="nx">enteredGoal</span><span class="p">;</span>
+  <span class="nx">res</span><span class="p">.</span><span class="nx">redirect</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">);</span>
 <span class="p">});</span>
 
 <span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">80</span><span class="p">);</span>
@@ -102,54 +102,54 @@
 <li><strong><code>app.listen(80)</code></strong> starts the server on <strong>port 80</strong>.</li>
 </ul>
 <h3><code>public/styles.css</code></h3>
-<div class="hl"><pre><span></span><code><span class="nt">html</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span>
-<span class="p">}</span>
+<div class="hl"><pre><span></span><code><span class="nt">html</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">body</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">body</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">section</span><span class="o">,</span>
-<span class="nt">form</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span>
-<span class="w">  </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
-<span class="w">  </span><span class="k">box-shadow</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="w"> </span><span class="mi">8</span><span class="kt">px</span><span class="w"> </span><span class="nb">rgba</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.26</span><span class="p">);</span>
-<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">rem</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span>
-<span class="w">  </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">rem</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">section</span><span class="o">,</span><span class="w"></span>
+<span class="nt">form</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">box-shadow</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="w"> </span><span class="mi">8</span><span class="kt">px</span><span class="w"> </span><span class="nb">rgba</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.26</span><span class="p">);</span><span class="w"></span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">rem</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="kt">rem</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="p">.</span><span class="nc">form-control</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="p">.</span><span class="nc">form-control</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">input</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">font</span><span class="p">:</span><span class="w"> </span><span class="kc">inherit</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">input</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">font</span><span class="p">:</span><span class="w"> </span><span class="kc">inherit</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">input</span><span class="o">,</span>
-<span class="nt">label</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">block</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">input</span><span class="o">,</span><span class="w"></span>
+<span class="nt">label</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">block</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">label</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">font-weight</span><span class="p">:</span><span class="w"> </span><span class="kc">bold</span><span class="p">;</span>
-<span class="w">  </span><span class="k">margin-bottom</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">label</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">font-weight</span><span class="p">:</span><span class="w"> </span><span class="kc">bold</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">margin-bottom</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">button</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#2f005a</span><span class="p">;</span>
-<span class="w">  </span><span class="k">border</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="mh">#2f005a</span><span class="p">;</span>
-<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">white</span><span class="p">;</span>
-<span class="w">  </span><span class="k">cursor</span><span class="p">:</span><span class="w"> </span><span class="kc">pointer</span><span class="p">;</span>
-<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="w"> </span><span class="mf">1.5</span><span class="kt">rem</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">button</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#2f005a</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">border</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="mh">#2f005a</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">white</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">cursor</span><span class="p">:</span><span class="w"> </span><span class="kc">pointer</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mf">0.5</span><span class="kt">rem</span><span class="w"> </span><span class="mf">1.5</span><span class="kt">rem</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 
-<span class="nt">button</span><span class="p">:</span><span class="nd">hover</span><span class="o">,</span>
-<span class="nt">button</span><span class="p">:</span><span class="nd">active</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#50005a</span><span class="p">;</span>
-<span class="w">  </span><span class="k">border-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#50005a</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="nt">button</span><span class="p">:</span><span class="nd">hover</span><span class="o">,</span><span class="w"></span>
+<span class="nt">button</span><span class="p">:</span><span class="nd">active</span><span class="w"> </span><span class="p">{</span><span class="w"></span>
+<span class="w">  </span><span class="k">background-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#50005a</span><span class="p">;</span><span class="w"></span>
+<span class="w">  </span><span class="k">border-color</span><span class="p">:</span><span class="w"> </span><span class="mh">#50005a</span><span class="p">;</span><span class="w"></span>
+<span class="p">}</span><span class="w"></span>
 </code></pre></div>
 
 <p>Only styling: cards with a shadow, and the purple button.</p>
@@ -175,7 +175,7 @@
 </ul>
 <h2 id="images-containers--3-the-commands-one-by-one">3. The commands, one by one</h2>
 <h3><code>docker run node</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>node
+<div class="hl"><pre><span></span><code>docker run node
 </code></pre></div>
 
 <p><strong>What it does:</strong> creates and starts a <strong>new container</strong> from the <code>node</code> image.</p>
@@ -185,7 +185,7 @@
 </ul>
 <p><strong>What you see:</strong> almost nothing, and you're back at your prompt. That's normal. The REPL needs a terminal to talk to, and we didn't give it one, so it finishes straight away and the container <strong>stops</strong>. It isn't deleted, just stopped (you'll find it with <code>docker ps -a</code>).</p>
 <h3><code>docker run -it node</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-it<span class="w"> </span>node
+<div class="hl"><pre><span></span><code>docker run -it node
 </code></pre></div>
 
 <p><strong>What it does:</strong> the same as before, but now you can <strong>talk to</strong> the container:</p>
@@ -199,7 +199,7 @@
 <p><code>-it</code> is short for <code>-i -t</code>. You'll use it whenever you want to work <em>inside</em> a container from your terminal.</p>
 </div>
 <h3><code>docker ps -a</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>ps<span class="w"> </span>-a
+<div class="hl"><pre><span></span><code>docker ps -a
 </code></pre></div>
 
 <p><strong>What it does:</strong> lists <strong>all</strong> containers, running <strong>and</strong> stopped (<code>-a</code> = all).</p>
@@ -210,13 +210,13 @@
 
 <span class="k">WORKDIR</span><span class="w"> </span><span class="s">/node-app</span>
 
-<span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>/node-app
+<span class="k">COPY</span><span class="w"> </span>. /node-app
 
-<span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>install
+<span class="k">RUN</span><span class="w"> </span>npm install
 
 <span class="k">EXPOSE</span><span class="w"> </span><span class="s">80</span>
 
-<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"node"</span><span class="p">,</span><span class="w"> </span><span class="s2">"server.js"</span><span class="p">]</span>
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;node&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;server.js&quot;</span><span class="p">]</span>
 </code></pre></div>
 
 <p>Click each line below to see what it does and <strong>when</strong> it runs:</p>
@@ -226,7 +226,7 @@
 <p><strong><code>RUN</code></strong> happens <strong>once, while building the image</strong> (installing packages). <strong><code>CMD</code></strong> happens <strong>every time a container starts</strong> (starting the server). If you wrote <code>RUN node server.js</code>, the build would just start the server and hang there.</p>
 </div>
 <h3><code>docker build .</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>build<span class="w"> </span>.
+<div class="hl"><pre><span></span><code>docker build .
 </code></pre></div>
 
 <p><strong>What it does:</strong> <strong>builds an image</strong> by following the Dockerfile step by step.</p>
@@ -236,20 +236,20 @@
 </ul>
 <p><strong>What you see:</strong> each step as it runs, then a line ending in the new image's ID, like <code>sha256:609987c…</code>. That ID is how you refer to the image (for now; later you'll give images names with <code>-t</code>).</p>
 <h3><code>docker run 609987c</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>609987c
+<div class="hl"><pre><span></span><code>docker run 609987c
 </code></pre></div>
 
 <p><strong>What it does:</strong> starts a <strong>new container from our own image</strong>. You don't need the full ID: the first few characters are enough, as long as no other image starts with them.</p>
 <p>The container runs the image's <code>CMD</code>, so <code>node server.js</code> starts and the Express server is now running <strong>inside the container</strong>.</p>
 <p><strong>What you see:</strong> the terminal looks stuck. It isn't: it's <strong>attached</strong> to the running server, which never "finishes" because a web server keeps waiting for visitors. Leave it running and open a <strong>second terminal</strong> for the next commands.</p>
 <h3><code>docker ps</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>ps
+<div class="hl"><pre><span></span><code>docker ps
 </code></pre></div>
 
 <p><strong>What it does:</strong> lists only the containers that are <strong>running right now</strong> (no <code>-a</code>).</p>
 <p><strong>What you see:</strong> the container from our image with <code>STATUS Up …</code>, and its made-up name, here <code>condescending_wozniak</code>. Notice that the <strong><code>PORTS</code></strong> column says <code>80/tcp</code> but has <strong>no arrow</strong> to anything on your computer. Keep that in mind for section 4.</p>
 <h3><code>docker stop condescending_wozniak</code></h3>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>stop<span class="w"> </span>condescending_wozniak
+<div class="hl"><pre><span></span><code>docker stop condescending_wozniak
 </code></pre></div>
 
 <p><strong>What it does:</strong> <strong>stops</strong> a running container. You can use its <strong>name</strong> (from <code>docker ps</code>) or its <strong>ID</strong>.</p>
@@ -305,7 +305,7 @@
 <p>With the container running, you open <code>http://localhost</code> in your browser and get <strong>"This site can't be reached"</strong>. But the server is running! What's wrong?</p>
 <p><strong>A container is isolated.</strong> It has its own little network. The app listens on port 80 <strong>inside the container</strong>, but nothing connects port 80 <strong>on your computer</strong> to it. And <code>EXPOSE 80</code> in the Dockerfile doesn't do that: it's only a note for humans.</p>
 <p>The fix is to <strong>publish</strong> the port when you start the container:</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">80</span>:80<span class="w"> </span>609987c
+<div class="hl"><pre><span></span><code>docker run -p <span class="m">80</span>:80 609987c
 </code></pre></div>
 
 <p><strong><code>-p 80:80</code></strong> means <strong><code>-p &lt;port on your computer&gt;:&lt;port inside the container&gt;</code></strong>: "when something visits port 80 on my computer, forward it to port 80 in the container." Now <code>http://localhost</code> shows <strong>My Course Goal</strong>.</p>
@@ -350,9 +350,9 @@
 </table>
 <h3>You don't need the full ID</h3>
 <p>Wherever a Docker command takes an ID, you can type <strong>just the first few characters</strong>, as long as they match <strong>only one</strong> image or container.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>609987c<span class="w">      </span><span class="c1"># the start of the image ID</span>
-docker<span class="w"> </span>run<span class="w"> </span><span class="m">609</span><span class="w">          </span><span class="c1"># shorter still, if no other image ID starts with 609</span>
-docker<span class="w"> </span>run<span class="w"> </span><span class="m">6</span><span class="w">            </span><span class="c1"># works too, if it's the only image ID starting with 6</span>
+<div class="hl"><pre><span></span><code>docker run 609987c      <span class="c1"># the start of the image ID</span>
+docker run <span class="m">609</span>          <span class="c1"># shorter still, if no other image ID starts with 609</span>
+docker run <span class="m">6</span>            <span class="c1"># works too, if it&#39;s the only image ID starting with 6</span>
 </code></pre></div>
 
 <p>This works for <strong>every</strong> command that takes an ID: <code>docker run</code>, <code>docker stop</code>, <code>docker start</code>, <code>docker rm</code>, <code>docker rmi</code> and the rest. Container names (like <code>condescending_wozniak</code>) can't be shortened this way, but you can always use the container's short ID instead.</p>
@@ -363,32 +363,32 @@ docker<span class="w"> </span>run<span class="w"> </span><span class="m">6</span
 <h2 id="images-containers--6-the-full-flow-start-to-finish">6. The full flow, start to finish</h2>
 <p>Here's everything together, from the project folder to a running app. Each step uses my code from section 1.</p>
 <p><strong>Step 1: go to the project folder.</strong> The build needs the <code>Dockerfile</code> and the code in the current folder.</p>
-<div class="hl"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span><span class="s2">"1. nodejs-app-starting-setup"</span>
+<div class="hl"><pre><span></span><code><span class="nb">cd</span> <span class="s2">&quot;1. nodejs-app-starting-setup&quot;</span>
 </code></pre></div>
 
 <p><strong>Step 2: build the image.</strong> Docker starts from <code>node</code>, creates <code>/node-app</code>, copies <code>server.js</code>, <code>package.json</code> and <code>public/</code> in, and runs <code>npm install</code>. At the end it prints the image ID.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>build<span class="w"> </span>.
+<div class="hl"><pre><span></span><code>docker build .
 </code></pre></div>
 
 <p><strong>Step 3 (optional): check the image exists.</strong> It has no name yet (<code>&lt;none&gt;</code>), so we use its ID.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>images
+<div class="hl"><pre><span></span><code>docker images
 </code></pre></div>
 
 <p><strong>Step 4: run a container with the port published.</strong> The container runs <code>node server.js</code>, and <code>-p 80:80</code> connects your computer's port 80 to the container's port 80. The terminal stays attached to the server.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">80</span>:80<span class="w"> </span>609987c
+<div class="hl"><pre><span></span><code>docker run -p <span class="m">80</span>:80 609987c
 </code></pre></div>
 
 <p><strong>Step 5: open the app.</strong> Go to <code>http://localhost</code>. You see <strong>My Course Goal: Learn Docker!</strong>. Type a new goal and press <strong>Set Course Goal</strong>. The page updates, and the first terminal prints the new goal (that's the <code>console.log</code> in <code>server.js</code>).</p>
 <p><strong>Step 6: in a second terminal, look at the running container.</strong> The <code>PORTS</code> column now shows <code>0.0.0.0:80-&gt;80/tcp</code>: the connection that <code>-p</code> created.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>ps
+<div class="hl"><pre><span></span><code>docker ps
 </code></pre></div>
 
 <p><strong>Step 7: stop it.</strong> Refresh the browser and the site is gone.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>stop<span class="w"> </span>condescending_wozniak
+<div class="hl"><pre><span></span><code>docker stop condescending_wozniak
 </code></pre></div>
 
 <p><strong>Step 8: start it again.</strong> The same container comes back, with its port mapping. But the goal is back to <strong>Learn Docker!</strong>: it was only stored in the server's memory (<code>let userGoal</code>), and the restart cleared it.</p>
-<div class="hl"><pre><span></span><code>docker<span class="w"> </span>start<span class="w"> </span>condescending_wozniak
+<div class="hl"><pre><span></span><code>docker start condescending_wozniak
 </code></pre></div>
 
 <p>Click through the same flow here. The browser on the right is a working copy of the app:</p>

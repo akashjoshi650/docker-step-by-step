@@ -1,10 +1,12 @@
 // Service worker: caches the whole guide so it works offline.
-const CACHE = "docker-stations-dd8ac87df5";
+const CACHE = "docker-stations-722607e3e4";
 const FILES = [
   "./",
   "app.js",
   "chapters/images-containers.html",
+  "chapters/install.html",
   "chapters/start-here.html",
+  "chapters/why-docker.html",
   "code.css",
   "demos.js",
   "fonts/figtree.woff2",

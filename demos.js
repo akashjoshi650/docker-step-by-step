@@ -264,5 +264,27 @@ window.Demos = {
     });
     paint();
   },
+
+  /* ---------- VMs vs containers: what it costs to run N apps ---------- */
+  vmvscontainer(el) {
+    frame(el, "running many apps: VMs vs containers", "Move the slider to run more apps side by side. Rough, illustrative numbers: real ones depend on the app and the machine.", `
+      <div class="row"><label style="font-weight:700">Apps to run: <b data-n>3</b></label><input type="range" min="1" max="10" value="3" data-r style="flex:1;min-width:160px"></div>
+      <div class="panes">
+        <div class="pane"><h4>Virtual machines (each has a full guest OS)</h4><div data-vm></div></div>
+        <div class="pane"><h4>Containers (share the host's kernel)</h4><div data-ct></div></div>
+      </div>`);
+    const bar = (label, val, max, unit, col) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${label}</span><b>${val} ${unit}</b></div>
+      <div style="height:10px;border-radius:6px;background:var(--soft2);overflow:hidden"><i style="display:block;height:100%;width:${Math.max(1.5, Math.min(100, (parseFloat(String(val).replace("~", "")) / max) * 100))}%;background:${col};transition:width .25s"></i></div></div>`;
+    const paint = () => {
+      const n = Number($(el, "[data-r]").value);
+      $(el, "[data-n]").textContent = n;
+      $(el, "[data-vm]").innerHTML = bar("Memory used", (n * 1.5).toFixed(1), 15, "GB", "var(--red)") + bar("Disk used", n * 15, 150, "GB", "var(--red)") + bar("Start-up time", "~60", 60, "s", "var(--red)")
+        + `<p class="empty" style="margin:6px 0 0">${n} full operating system${n > 1 ? "s" : ""} running, each needing its own RAM, updates and boot time.</p>`;
+      $(el, "[data-ct]").innerHTML = bar("Memory used", (n * 0.08).toFixed(2), 15, "GB", "var(--green)") + bar("Disk used", (0.3 + n * 0.01).toFixed(2), 150, "GB", "var(--green)") + bar("Start-up time", "~1", 60, "s", "var(--green)")
+        + `<p class="empty" style="margin:6px 0 0">${n} app${n > 1 ? "s" : ""} sharing one kernel. Containers from the same image share its layers on disk.</p>`;
+    };
+    $(el, "[data-r]").addEventListener("input", paint);
+    paint();
+  },
 };
 }
