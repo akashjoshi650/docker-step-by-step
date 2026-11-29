@@ -162,6 +162,7 @@ def main():
     files.sort()
     for rel in files:
         h.update(rel.encode()); h.update(open(P(rel), "rb").read())
+    h.update(open(P("sw.template.js"), "rb").read())  # a service worker change must also bump the cache name
     sw = open(P("sw.template.js"), encoding="utf-8").read()
     sw = sw.replace("__CACHE__", "docker-stations-" + h.hexdigest()[:10]).replace(
         "__FILES__", ",\n  ".join(json.dumps(x) for x in ['./'] + [f for f in files if f != "sw.template.js"]))
