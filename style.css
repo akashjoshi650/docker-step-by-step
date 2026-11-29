@@ -270,3 +270,5 @@ input[type=range]{width:160px;accent-color:var(--blue)}
 .fakebrowser .view{padding:16px;min-height:120px}
 .goal{background:#2b0045;color:#fff;border-radius:10px;padding:14px;text-align:center}
 .goal h5{margin:0;font-size:15px;opacity:.8}.goal p{margin:4px 0 0;font-size:20px;font-weight:800}
+.install-tip{position:fixed;top:66px;right:max(3vw,14px);z-index:60;width:min(340px,92vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 18px 50px rgb(0 0 0/.2);font-size:15px;line-height:1.5}
+.install-tip p{margin:6px 0 10px}.install-tip .small{color:var(--muted);font-size:13.5px}

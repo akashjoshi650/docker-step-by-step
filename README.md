@@ -4,7 +4,15 @@
 
 Beginner-friendly Docker notes that grow as I learn. Each chapter is a "station" on a metro map; stations I haven't written yet show as dashed "coming soon" stops. Live demos, quizzes and a "Things that broke" box for every real error I hit.
 
-It's a Progressive Web App: it can be installed on a phone or computer and works offline.
+It's a **Progressive Web App (PWA)**: install it on your phone or computer and it opens in its own window and works **offline**.
+
+## Install it as an app
+
+- **Windows / Mac (Chrome or Edge):** open the site → click **Install app** in the top bar (or the install icon in the address bar).
+- **Android (Chrome):** open the site → **Install app** (or menu ⋮ → *Install app*).
+- **iPhone / iPad (Safari):** open the site → Share → **Add to Home Screen**.
+
+After the first visit, all stations, demos and fonts are saved on the device. Your "done" progress is saved on that device too.
 
 ## Add a new station
 
