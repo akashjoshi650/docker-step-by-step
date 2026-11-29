@@ -25,8 +25,9 @@ const FILES = [
   "style.css"
 ];
 
+// cache: "reload" skips the browser's HTTP cache, so an update never saves stale files.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))  // "reload" skips the browser's HTTP cache, so updates are never stale.then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
