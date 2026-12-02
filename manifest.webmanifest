@@ -2,7 +2,7 @@
   "name": "Docker, Station by Station",
   "short_name": "Docker Stations",
   "description": "Beginner-friendly Docker notes that grow as I learn, with live demos and quizzes.",
-  "id": "./",
+  "id": "/docker-step-by-step/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
