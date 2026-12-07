@@ -1,0 +1,204 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>The everyday commands for <strong>images</strong>: tag, list, inspect, remove</li>
+<li>The everyday commands for <strong>containers</strong>: name, configure, list, remove</li>
+<li>Attached vs detached containers, <code>docker logs</code> and <code>--rm</code></li>
+<li>The one trick that answers most questions: <code>--help</code></li>
+</ul>
+</div>
+<p>So far you've built and run things. Now you'll learn to <strong>look after</strong> them: name them, find them, look inside them and clean them up. Everything here falls into two groups: commands for <strong>images</strong> and commands for <strong>containers</strong>.</p>
+<div class="box key">
+<p class="box-t">The trick that works everywhere: --help</p>
+<p>Add <strong><code>--help</code></strong> to any Docker command to see every option it has: <code>docker --help</code>, <code>docker run --help</code>, <code>docker ps --help</code>, <code>docker image --help</code>. You don't need to memorise every flag. Just remember they're one <code>--help</code> away.</p>
+</div>
+<h2 id="managing--the-overview">The overview</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Images</th>
+<th>Containers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Name them</strong></td>
+<td>Tag: <code>-t name:tag</code>, <code>docker tag</code></td>
+<td><code>--name</code></td>
+</tr>
+<tr>
+<td><strong>List them</strong></td>
+<td><code>docker images</code></td>
+<td><code>docker ps</code> (running), <code>docker ps -a</code> (all)</td>
+</tr>
+<tr>
+<td><strong>Look inside</strong></td>
+<td><code>docker image inspect</code></td>
+<td><code>docker logs</code>, see <code>--help</code> for more</td>
+</tr>
+<tr>
+<td><strong>Remove them</strong></td>
+<td><code>docker rmi</code>, <code>docker image prune</code></td>
+<td><code>docker rm</code>, <code>docker container prune</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="managing--images">Images</h2>
+<h3>Naming images: tags</h3>
+<p>Until now our image was called <code>609987c</code>, which is hard to remember. Give it a name when you build, with <strong><code>-t</code></strong>:</p>
+<div class="hl"><pre><span></span><code>docker build -t goals:latest .
+</code></pre></div>
+
+<p>The name has two parts, <strong><code>name:tag</code></strong>:</p>
+<ul>
+<li><strong>name</strong> (also called the <em>repository</em>): what the image is, like <code>goals</code> or <code>node</code>.</li>
+<li><strong>tag</strong>: which version, like <code>latest</code>, <code>v1</code> or <code>20-alpine</code>. If you leave it out, Docker uses <code>latest</code>.</li>
+</ul>
+<p>That's why you can write <code>FROM node:20</code>: <code>node</code> is the name and <code>20</code> is the tag. To give an existing image an extra name, use <code>docker tag</code>:</p>
+<div class="hl"><pre><span></span><code>docker tag goals:latest goals:v1
+</code></pre></div>
+
+<p>Both names now point to the <strong>same image</strong> (same ID). Nothing is copied.</p>
+<h3>Listing images</h3>
+<div class="hl"><pre><span></span><code>docker images
+</code></pre></div>
+
+<p>Shows each image's <strong>REPOSITORY</strong> (name), <strong>TAG</strong>, <strong>IMAGE ID</strong>, when it was created and its <strong>SIZE</strong>. Images built without <code>-t</code> show as <code>&lt;none&gt;</code>.</p>
+<h3>Inspecting an image</h3>
+<div class="hl"><pre><span></span><code>docker image inspect goals:latest
+</code></pre></div>
+
+<p>Prints a long JSON description of the image. Useful parts:</p>
+<ul>
+<li><strong><code>Id</code></strong> and <strong><code>Created</code></strong>: the full ID and when it was built.</li>
+<li><strong><code>Config</code></strong>: the settings baked in by the Dockerfile: <code>ExposedPorts</code> (from <code>EXPOSE</code>), <code>Env</code>, <code>Cmd</code> (from <code>CMD</code>), <code>WorkingDir</code> (from <code>WORKDIR</code>).</li>
+<li><strong><code>Os</code></strong>: usually <code>linux</code>.</li>
+<li><strong><code>RootFS</code> → <code>Layers</code></strong>: one entry per layer. You'll see more layers than your Dockerfile has lines, because the <code>node</code> base image brings its own.</li>
+</ul>
+<h3>Removing images</h3>
+<div class="hl"><pre><span></span><code>docker rmi goals:latest
+docker image prune
+docker image prune -a
+</code></pre></div>
+
+<ul>
+<li><strong><code>docker rmi</code></strong> removes one or more images, by name or ID.</li>
+<li><strong><code>docker image prune</code></strong> removes <strong>dangling</strong> images: the untagged <code>&lt;none&gt;</code> ones left behind when you rebuild with the same name.</li>
+<li><strong><code>docker image prune -a</code></strong> removes <strong>every image no container is using</strong>.</li>
+</ul>
+<div class="box warn">
+<p class="box-t">An image in use can&#x27;t be removed</p>
+<p><code>docker rmi</code> refuses to remove an image while <strong>any container uses it, even a stopped one</strong>. Remove the container first (<code>docker rm</code>), then the image.</p>
+</div>
+<h2 id="managing--containers">Containers</h2>
+<h3>Naming containers</h3>
+<p>Instead of a random name like <code>condescending_wozniak</code>, choose one with <strong><code>--name</code></strong>:</p>
+<div class="hl"><pre><span></span><code>docker run -p <span class="m">3000</span>:80 -d --rm --name goalsapp goals:latest
+</code></pre></div>
+
+<p>Now <code>docker stop goalsapp</code> and <code>docker logs goalsapp</code> are easy to type. A name can only be used by <strong>one container at a time</strong> (even a stopped one); remove the old container to reuse the name.</p>
+<h3>Configuring containers: the main run options</h3>
+<p><code>docker run</code> has dozens of options (<code>docker run --help</code>). The ones you'll use all the time:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-p 3000:80</code></td>
+<td>Publish a port: your port 3000 → the container's port 80</td>
+</tr>
+<tr>
+<td><code>-d</code></td>
+<td><strong>Detached</strong>: run in the background and give your terminal back</td>
+</tr>
+<tr>
+<td><code>-it</code></td>
+<td>Interactive with a terminal (for things like the Node REPL)</td>
+</tr>
+<tr>
+<td><code>--name goalsapp</code></td>
+<td>Give the container a name</td>
+</tr>
+<tr>
+<td><code>--rm</code></td>
+<td><strong>Remove the container automatically</strong> when it stops</td>
+</tr>
+</tbody>
+</table>
+<h3>Attached vs detached</h3>
+<ul>
+<li><strong>Attached</strong> (the default for <code>docker run</code>): your terminal shows the container's output, and the prompt doesn't come back until the container stops.</li>
+<li><strong>Detached</strong> (<code>-d</code>): the container runs in the background. Docker prints its ID and gives you the prompt back.</li>
+</ul>
+<p><code>docker start</code> is the other way round: it runs <strong>detached by default</strong>. Add <code>-a</code> to attach (<code>docker start -a goalsapp</code>), or <code>-a -i</code> to also type into it.</p>
+<p>To see the output of a detached container:</p>
+<div class="hl"><pre><span></span><code>docker logs goalsapp        <span class="c1"># everything it has printed so far</span>
+docker logs -f goalsapp     <span class="c1"># keep following new output (Ctrl+C to stop following)</span>
+docker attach goalsapp      <span class="c1"># attach your terminal to it again</span>
+</code></pre></div>
+
+<h3>Listing containers</h3>
+<div class="hl"><pre><span></span><code>docker ps        <span class="c1"># running containers</span>
+docker ps -a     <span class="c1"># all containers, including stopped ones</span>
+</code></pre></div>
+
+<h3>Removing containers</h3>
+<div class="hl"><pre><span></span><code>docker rm goalsapp
+docker rm eager_raman brave_kalam
+docker container prune
+</code></pre></div>
+
+<ul>
+<li><strong><code>docker rm</code></strong> removes one or more <strong>stopped</strong> containers. A running one has to be stopped first (or forced with <code>docker rm -f</code>).</li>
+<li><strong><code>docker container prune</code></strong> removes <strong>all stopped containers</strong> at once.</li>
+<li>Easiest of all: start containers with <strong><code>--rm</code></strong> and they clean themselves up when stopped. Perfect for our goals app, because every code change means a new image and a new container anyway.</li>
+</ul>
+<div class="box tip">
+<p class="box-t">Copying files in and out: docker cp</p>
+<p><code>docker cp</code> copies files between your computer and a container (running or stopped): <code>docker cp notes.txt goalsapp:/node-app/</code> copies in, <code>docker cp goalsapp:/node-app/notes.txt .</code> copies out. Handy for grabbing a log file, but don't use it to update code: rebuild the image instead.</p>
+</div>
+<h2 id="managing--try-it">Try it</h2>
+<p>Here's a playground that behaves like Docker for the commands in this station. Click the buttons in order, or type your own commands. Try breaking things too: remove an image a container is using, or reuse a container name.</p>
+<div class="demo" data-demo="cli"></div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">How do you give an image the name <code>goals</code> with the tag <code>latest</code> while building it?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>docker build --name goals:latest .</code></button>
+<button class="opt" type="button" data-i="1"><code>docker build -t goals:latest .</code></button>
+<button class="opt" type="button" data-i="2"><code>docker tag build goals .</code></button>
+</div><p class="exp" hidden><code>-t name:tag</code> names the image. <code>--name</code> is for containers.</p></div>
+<div class="q" data-correct="1"><p class="qt">You start a container with <code>--rm</code>. What happens when you stop it?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's paused and can be resumed</button>
+<button class="opt" type="button" data-i="1">It's removed automatically</button>
+<button class="opt" type="button" data-i="2">Its image is removed too</button>
+</div><p class="exp" hidden><code>--rm</code> saves you from running <code>docker rm</code> by hand.</p></div>
+<div class="q" data-correct="1"><p class="qt"><code>docker rmi goals</code> fails with a conflict error. What is the most likely reason?</p><div class="opts">
+<button class="opt" type="button" data-i="0">The image is too big</button>
+<button class="opt" type="button" data-i="1">A container, maybe a stopped one, is still using the image</button>
+<button class="opt" type="button" data-i="2">Images can only be removed with prune</button>
+</div><p class="exp" hidden>Remove the container first (<code>docker rm</code>), then the image.</p></div>
+<div class="q" data-correct="2"><p class="qt">Your container runs in the background with <code>-d</code>. How do you see what it printed?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>docker ps -a</code></button>
+<button class="opt" type="button" data-i="1"><code>docker image inspect</code></button>
+<button class="opt" type="button" data-i="2"><code>docker logs &lt;name&gt;</code> (add <code>-f</code> to keep following)</button>
+</div><p class="exp" hidden>Detached containers keep running; their output is kept for <code>docker logs</code>.</p></div>
+<div class="q" data-correct="0"><p class="qt">What does <code>docker image prune</code> remove by default?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Dangling images: untagged <code>&lt;none&gt;</code> images</button>
+<button class="opt" type="button" data-i="1">Every image on your computer</button>
+<button class="opt" type="button" data-i="2">All stopped containers</button>
+</div><p class="exp" hidden>Add <code>-a</code> to remove every image that no container is using.</p></div>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Stuck? Add <strong><code>--help</code></strong> to any command.</li>
+<li><strong>Images:</strong> name with <code>-t name:tag</code> (or <code>docker tag</code>), list with <code>docker images</code>, inspect with <code>docker image inspect</code>, remove with <code>docker rmi</code> / <code>docker image prune</code>.</li>
+<li><strong>Containers:</strong> name with <code>--name</code>, list with <code>docker ps -a</code>, remove with <code>docker rm</code> / <code>docker container prune</code>, or let <code>--rm</code> do it.</li>
+<li><code>docker run</code> is <strong>attached</strong> by default (<code>-d</code> to detach); <code>docker start</code> is <strong>detached</strong> by default (<code>-a</code> to attach). <code>docker logs</code> shows the output.</li>
+<li>An image can't be removed while any container (even a stopped one) uses it.</li>
+</ul>
+</div>

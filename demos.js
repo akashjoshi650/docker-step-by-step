@@ -358,5 +358,170 @@ window.Demos = {
     });
     paint();
   },
+
+  /* ---------- a tiny Docker CLI playground ---------- */
+  cli(el) {
+    const NAMES = ["condescending_wozniak", "eager_raman", "brave_kalam", "zen_hopper", "jolly_bose", "calm_turing", "quirky_curie", "happy_sarabhai"];
+    let images, ctrs, ni;
+    const init = () => {
+      images = [{ repo: "node", tag: "latest", id: "a1b2c3d4e5f6", size: "1.1GB" }, { repo: "<none>", tag: "<none>", id: "609987c4b1aa", size: "1.1GB" }];
+      ctrs = []; ni = 0;
+    };
+    init();
+    const CHIPS = ["docker images", "docker build -t goals:latest .", "docker run -d -p 3000:80 --name goalsapp --rm goals:latest", "docker ps", "docker logs goalsapp",
+      "docker stop goalsapp", "docker ps -a", "docker run -p 80:80 609", "docker rm condescending_wozniak", "docker tag goals:latest goals:v1", "docker image inspect goals",
+      "docker rmi node", "docker image prune", "docker container prune", "docker run --help"];
+    frame(el, "Docker command playground", "Type a command (or click one below) and press Enter. It's a simulation: nothing really runs, but it behaves like Docker for the commands in this station.", `
+      <div class="term" data-term style="height:300px"></div>
+      <form data-f class="row" style="margin:10px 0 6px"><span class="mono" style="font-weight:700">$</span><input data-i autocomplete="off" spellcheck="false" placeholder="docker ps -a" style="flex:1;min-width:200px;min-height:42px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:14px 'JetBrains Mono',monospace;background:var(--bg);color:var(--ink)"><button class="dbtn pri">Run</button><button type="button" class="dbtn" data-reset>Reset</button></form>
+      <div class="row" data-chips style="gap:6px">${CHIPS.map((c) => `<button type="button" class="dbtn" style="min-height:34px;font:12.5px 'JetBrains Mono',monospace;padding:0 10px" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`);
+    const term = makeTerm($(el, "[data-term]"));
+    const out = (t, c) => term.out(t, c), err = (t) => term.out(t, "bad");
+    const hex = (n) => Array.from({ length: n }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+    const findImg = (ref) => {
+      if (!ref) return null;
+      const [r, t = "latest"] = ref.split(":");
+      const byName = images.find((i) => i.repo === r && i.tag === t);
+      if (byName) return byName;
+      const byId = images.filter((i) => i.id.startsWith(ref));
+      return byId.length === 1 ? byId[0] : byId.length > 1 ? "ambiguous" : null;
+    };
+    const findCtr = (ref) => {
+      const byName = ctrs.find((c) => c.name === ref);
+      if (byName) return byName;
+      const byId = ctrs.filter((c) => c.id.startsWith(ref));
+      return byId.length === 1 ? byId[0] : null;
+    };
+    const label = (i) => (i.repo === "<none>" ? i.id.slice(0, 7) : `${i.repo}:${i.tag}`);
+    const table = (rows) => {
+      const w = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i]).length)));
+      rows.forEach((r, k) => out(r.map((c, i) => String(c).padEnd(w[i] + 3)).join("").trimEnd(), k ? "" : "ok"));
+    };
+    const help = {
+      run: ["Usage: docker run [OPTIONS] IMAGE", "  -d, --detach        Run in the background and print the container ID", "  -i, --interactive   Keep input open", "  -t, --tty           Give the container a terminal", "  -p, --publish       Publish a port: host:container", "      --name string   Give the container a name", "      --rm            Remove the container automatically when it stops", "  (…and many more: docker run --help lists them all)"],
+      default: ["Add --help to any command to see all its options, e.g. docker run --help, docker ps --help, docker image --help"],
+    };
+    const run = (line) => {
+      term.cmd(line);
+      const a = line.trim().split(/\s+/);
+      if (a[0] !== "docker") return err("This playground only understands docker commands.");
+      const cmd = a[1], rest = a.slice(2);
+      if (rest.includes("--help") || cmd === "--help") return (help[cmd] || help.default).forEach((t) => out(t, "dim"));
+      if (cmd === "images" || (cmd === "image" && rest[0] === "ls")) return table([["REPOSITORY", "TAG", "IMAGE ID", "SIZE"], ...images.map((i) => [i.repo, i.tag, i.id, i.size])]);
+      if (cmd === "ps") {
+        const all = rest.includes("-a");
+        const list = ctrs.filter((c) => all || c.up);
+        return table([["CONTAINER ID", "IMAGE", "STATUS", "PORTS", "NAMES"], ...list.map((c) => [c.id, c.image, c.up ? "Up" : "Exited (0)", c.up && c.port ? `0.0.0.0:${c.port}->80/tcp` : "", c.name])]);
+      }
+      if (cmd === "build") {
+        const ti = rest.indexOf("-t");
+        if (rest[rest.length - 1] !== ".") return err("Missing build context: end the command with . (this folder).");
+        const id = hex(12);
+        if (ti >= 0) {
+          const [r, t = "latest"] = (rest[ti + 1] || "").split(":");
+          if (!r) return err("-t needs a name, e.g. -t goals:latest");
+          images.forEach((i) => { if (i.repo === r && i.tag === t) { i.repo = "<none>"; i.tag = "<none>"; } });
+          images.unshift({ repo: r, tag: t, id, size: "1.1GB" });
+          return out(`Successfully built ${id.slice(0, 7)} and tagged it ${r}:${t}`, "ok");
+        }
+        images.unshift({ repo: "<none>", tag: "<none>", id, size: "1.1GB" });
+        return out(`Successfully built ${id.slice(0, 7)} (no name: use -t name:tag next time)`, "ok");
+      }
+      if (cmd === "run") {
+        let name = null, port = null, d = false, rm = false, img = null;
+        for (let i = 0; i < rest.length; i++) {
+          const x = rest[i];
+          if (x === "--name") name = rest[++i];
+          else if (x === "-p") port = (rest[++i] || "").split(":")[0];
+          else if (x === "-d") d = true;
+          else if (x === "--rm") rm = true;
+          else if (x === "-it" || x === "-i" || x === "-t") {}
+          else if (!x.startsWith("-")) { img = x; break; }
+        }
+        if (!img) return err('"docker run" needs an image: docker run [OPTIONS] IMAGE');
+        const im = findImg(img);
+        if (im === "ambiguous") return err(`"${img}" matches more than one image ID. Type a few more characters.`);
+        if (!im) return err(`Unable to find image '${img}' locally (and this playground can't pull new ones).`);
+        if (name && ctrs.some((c) => c.name === name)) return err(`Conflict: the container name "${name}" is already in use. Remove that container or pick another name.`);
+        if (port && ctrs.some((c) => c.up && c.port === port)) return err(`Port ${port} is already allocated by another running container.`);
+        const c = { id: hex(12), name: name || NAMES[ni++ % NAMES.length] + (ni > NAMES.length ? ni : ""), image: label(im), up: true, port, rm };
+        ctrs.push(c);
+        if (d) out(c.id + hex(20));
+        else out(`(attached to ${c.name}: in a real terminal you'd now see its output and the prompt wouldn't come back)`, "dim");
+        return port ? out(`App reachable at http://localhost:${port}`, "dim") : null;
+      }
+      if (cmd === "stop" || cmd === "start") {
+        if (!rest.length) return err(`"docker ${cmd}" needs a container name or ID.`);
+        rest.filter((x) => !x.startsWith("-")).forEach((r) => {
+          const c = findCtr(r);
+          if (!c) return err(`No such container: ${r}`);
+          if (cmd === "stop") {
+            c.up = false; out(c.name);
+            if (c.rm) { ctrs = ctrs.filter((x) => x !== c); out(`(started with --rm, so ${c.name} was removed automatically)`, "dim"); }
+          } else { c.up = true; out(c.name); out(rest.includes("-a") ? "(attached to its output)" : "(docker start runs detached by default; add -a to attach)", "dim"); }
+        });
+        return;
+      }
+      if (cmd === "logs") {
+        const c = findCtr(rest.filter((x) => !x.startsWith("-"))[0] || "");
+        if (!c) return err("No such container.");
+        return out(`(server.js output from ${c.name}: goals typed into the form appear here. Add -f to keep following it)`, "dim");
+      }
+      if (cmd === "rm") {
+        const f = rest.includes("-f");
+        rest.filter((x) => !x.startsWith("-")).forEach((r) => {
+          const c = findCtr(r);
+          if (!c) return err(`No such container: ${r}`);
+          if (c.up && !f) return err(`You cannot remove a running container (${c.name}). Stop it first, or use docker rm -f.`);
+          ctrs = ctrs.filter((x) => x !== c); out(c.name);
+        });
+        return;
+      }
+      if (cmd === "container" && rest[0] === "prune") {
+        const gone = ctrs.filter((c) => !c.up);
+        ctrs = ctrs.filter((c) => c.up);
+        out("Deleted stopped containers:", "ok"); gone.forEach((c) => out(c.id)); return out(gone.length ? "" : "(none were stopped)", "dim");
+      }
+      if (cmd === "rmi" || (cmd === "image" && rest[0] === "rm")) {
+        rest.filter((x) => x !== "rm" && !x.startsWith("-")).forEach((r) => {
+          const im = findImg(r);
+          if (!im || im === "ambiguous") return err(`No such image: ${r}`);
+          const user = ctrs.find((c) => c.image === label(im));
+          if (user) return err(`Conflict: unable to remove ${label(im)}: container ${user.name} (${user.up ? "running" : "stopped"}) is using it. Remove the container first.`);
+          images = images.filter((x) => x !== im); out(`Untagged/Deleted: ${label(im)} (${im.id})`);
+        });
+        return;
+      }
+      if (cmd === "image" && rest[0] === "prune") {
+        const all = rest.includes("-a");
+        const used = new Set(ctrs.map((c) => c.image));
+        const gone = images.filter((i) => !used.has(label(i)) && (all || i.repo === "<none>"));
+        images = images.filter((i) => !gone.includes(i));
+        out(all ? "Deleted all images not used by any container:" : "Deleted dangling (untagged <none>) images:", "ok");
+        return gone.length ? gone.forEach((i) => out(`${label(i)} (${i.id})`)) : out("(nothing to delete)", "dim");
+      }
+      if (cmd === "image" && rest[0] === "inspect") {
+        const im = findImg(rest[1]);
+        if (!im || im === "ambiguous") return err(`No such image: ${rest[1] || ""}`);
+        [`[{`, `  "Id": "sha256:${im.id}…",`, `  "RepoTags": [${im.repo === "<none>" ? "" : `"${im.repo}:${im.tag}"`}],`, `  "Created": "2026-12-07T11:30:00Z",`, `  "Config": {`, `    "ExposedPorts": { "80/tcp": {} },`, `    "Env": ["PATH=…", "NODE_VERSION=…"],`, `    "Cmd": ["node", "server.js"],`, `    "WorkingDir": "/node-app"`, `  },`, `  "Os": "linux",`, `  "RootFS": { "Layers": ["sha256:…", "sha256:…", "… one per layer"] }`, `}]`].forEach((t) => out(t));
+        return;
+      }
+      if (cmd === "tag") {
+        const im = findImg(rest[0]);
+        if (!im || im === "ambiguous" || !rest[1]) return err("Usage: docker tag SOURCE_IMAGE[:TAG] TARGET_IMAGE[:TAG]");
+        const [r, t = "latest"] = rest[1].split(":");
+        images.unshift({ ...im, repo: r, tag: t });
+        return out(`(no output: ${r}:${t} is now a second name for image ${im.id.slice(0, 7)}. Check with docker images)`, "dim");
+      }
+      err(`This playground doesn't know "docker ${cmd || ""}" yet. Try one of the buttons below, or add --help.`);
+    };
+    $(el, "[data-f]").addEventListener("submit", (e) => { e.preventDefault(); const i = $(el, "[data-i]"); if (i.value.trim()) run(i.value); i.value = ""; });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b?.dataset.c) run(b.dataset.c);
+      if (b?.dataset.reset !== undefined && b.dataset.reset !== null && b.hasAttribute("data-reset")) { init(); term.clear(); out("Reset. You have the node image and an untagged image 609987c.", "dim"); }
+    });
+    out("You have two images: node, and the untagged 609987c from the last station. Try the buttons in order.", "dim");
+  },
 };
 }
