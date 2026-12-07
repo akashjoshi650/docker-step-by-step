@@ -286,5 +286,77 @@ window.Demos = {
     $(el, "[data-r]").addEventListener("input", paint);
     paint();
   },
+
+  /* ---------- build cache: why the order of COPY and RUN matters ---------- */
+  buildcache(el) {
+    const FILES = {
+      slow: [["FROM", "node", null, 3], ["WORKDIR", "/node-app", null, 0.1], ["COPY", ". /node-app", "any", 0.3], ["RUN", "npm install", null, 12], ["EXPOSE", "80", null, 0], ["CMD", '["node", "server.js"]', null, 0]],
+      fast: [["FROM", "node", null, 3], ["WORKDIR", "/node-app", null, 0.1], ["COPY", "package.json /node-app/", "pkg", 0.1], ["RUN", "npm install", null, 12], ["COPY", ". /node-app", "any", 0.3], ["EXPOSE", "80", null, 0], ["CMD", '["node", "server.js"]', null, 0]],
+    };
+    let mode = "slow", built = false, changed = new Set(), last = null;
+    frame(el, "the build cache", "Build once, then change a file and build again. Watch which steps say <b>CACHED</b> and which run again. Then switch to the optimised Dockerfile and compare.", `
+      <div class="row"><button class="dbtn" data-m="slow">Dockerfile: COPY . first</button><button class="dbtn" data-m="fast">Dockerfile: package.json first</button></div>
+      <div class="row"><button class="dbtn" data-a="code">Edit server.js</button><button class="dbtn" data-a="pkg">Edit package.json (add a package)</button><button class="dbtn pri" data-a="build">docker build .</button></div>
+      <div class="panes">
+        <div class="dfile" data-df></div>
+        <div class="pane"><h4>Result</h4><div data-res><span class="empty">Press docker build .</span></div></div>
+      </div>
+      <p class="empty" data-changed style="margin:10px 0 0"></p>`);
+    const paint = () => {
+      el.querySelectorAll("[data-m]").forEach((b) => b.classList.toggle("pri", b.dataset.m === mode));
+      $(el, "[data-df]").innerHTML = FILES[mode].map((l, i) => {
+        const st = last ? last[i] : null;
+        const tag = st === "run" ? `<span class="when w-build">RUN AGAIN</span>` : st === "cached" ? `<span class="when w-docs">CACHED</span>` : "";
+        return `<button type="button" tabindex="-1" class="${st === "run" ? "lit" : ""}"><span><span class="k">${l[0]}</span> ${esc(l[1])}</span>${tag}</button>`;
+      }).join("");
+      $(el, "[data-changed]").textContent = !built ? "Not built yet: the first build runs every step." : changed.size ? `Changed since the last build: ${[...changed].join(", ")}` : "Nothing changed since the last build.";
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.m) { mode = b.dataset.m; built = false; changed.clear(); last = null; $(el, "[data-res]").innerHTML = `<span class="empty">New Dockerfile: press docker build .</span>`; }
+      if (b.dataset.a === "code") changed.add("server.js");
+      if (b.dataset.a === "pkg") changed.add("package.json");
+      if (b.dataset.a === "build") {
+        let broken = !built, secs = 0, reran = [];
+        last = FILES[mode].map((l) => {
+          if (!broken && l[2] === "any" && changed.size) broken = true;
+          if (!broken && l[2] === "pkg" && changed.has("package.json")) broken = true;
+          if (broken) { secs += l[3]; reran.push(l[0] + " " + l[1]); return "run"; }
+          return "cached";
+        });
+        const npm = reran.some((r) => r.startsWith("RUN npm"));
+        $(el, "[data-res]").innerHTML = `<div class="big" style="font-size:34px">${secs.toFixed(1)} s</div>
+          <p style="margin:6px 0 0">${!built ? "First build: every step runs." : !reran.length ? "Everything came from the cache." : npm ? "<b>npm install ran again.</b> Every step after the first changed one is rebuilt." : "<b>npm install came from the cache.</b> Only the steps after the change ran."}</p>
+          ${built && changed.size === 1 && changed.has("server.js") && npm ? `<p class="empty" style="margin:6px 0 0">You only changed code, yet the packages were reinstalled. Try the other Dockerfile.</p>` : ""}`;
+        built = true; changed.clear();
+      }
+      paint();
+    });
+    paint();
+  },
+
+  /* ---------- image layers + container layer ---------- */
+  layerstack(el) {
+    const IMG = ["FROM node", "WORKDIR /node-app", "COPY package.json", "RUN npm install", "COPY . /node-app"];
+    let ctrs = [];
+    frame(el, "image layers and the container layer", "Every container gets its own thin read-write layer on top of the same read-only image layers.", `
+      <div class="row"><button class="dbtn pri" data-a="run">docker run (new container)</button><button class="dbtn" data-a="reset">Reset</button></div>
+      <div class="boxes" data-ctrs></div>
+      <div class="img-card" style="margin-top:10px"><b>Image layers (read-only, shared)</b>${IMG.slice().reverse().map((l, i) => `<div class="portline" style="margin-top:6px">Layer ${IMG.length - i}: ${esc(l)}</div>`).join("")}</div>`);
+    const paint = () => {
+      $(el, "[data-ctrs]").innerHTML = ctrs.length ? ctrs.map((c, i) => `<div class="ctr" style="--c:var(--amber)"><b>Container ${i + 1}: read-write layer</b>${c.length ? c.map((f) => `<div>+ ${esc(f)}</div>`).join("") : `<span class="empty">empty so far</span>`}
+        <div class="mini"><button type="button" data-w="${i}">write a file</button></div></div>`).join("") : `<p class="empty">No containers yet.</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.a === "run") ctrs.push([]);
+      if (b.dataset.a === "reset") ctrs = [];
+      if (b.dataset.w !== undefined) { const c = ctrs[Number(b.dataset.w)]; c.push(["log.txt", "notes.txt", "upload.png", "cache.json"][c.length % 4]); }
+      paint();
+    });
+    paint();
+  },
 };
 }

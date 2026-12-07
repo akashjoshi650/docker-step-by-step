@@ -1,0 +1,185 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How an image is built from <strong>layers</strong>, one per Dockerfile instruction</li>
+<li>What the <strong>container layer</strong> is, and why the image itself never changes</li>
+<li>How Docker <strong>caches</strong> layers, and when the cache breaks</li>
+<li>Why <code>npm install</code> ran again on every code change, and the one-line fix</li>
+<li>The big picture: code → image → many containers</li>
+</ul>
+</div>
+<p>In the last station, every change to <code>server.js</code> meant running <code>docker build .</code> again, and every build ran <code>npm install</code> again. That's slow, and it's a waste. To see why it happens (and fix it), you need one idea: <strong>images are made of layers</strong>.</p>
+<h2 id="layers-cache--images-are-built-in-layers">Images are built in layers</h2>
+<p>Each instruction in a Dockerfile (<code>FROM</code>, <code>WORKDIR</code>, <code>COPY</code>, <code>RUN</code>…) creates <strong>one layer</strong>: a snapshot of what that step changed. The image is those layers <strong>stacked on top of each other</strong>.</p>
+<div class="hl"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">node</span><span class="w">                </span><span class="c"># layer 1: the node base image (itself made of layers)</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/node-app        # layer 2: the /node-app folder</span>
+<span class="k">COPY</span><span class="w"> </span>. /node-app         # layer <span class="m">3</span>: my code
+<span class="k">RUN</span><span class="w"> </span>npm install          # layer <span class="m">4</span>: node_modules
+</code></pre></div>
+
+<p>The finished image is <strong>read-only</strong>. Once built, its layers never change.</p>
+<h2 id="layers-cache--a-container-is-based-on-an-image">A container is based on an image</h2>
+<p>When you start a container, Docker doesn't copy the image. It puts <strong>one thin, extra layer</strong> on top: the <strong>container layer</strong>, which is <strong>read-write</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Who owns it</th>
+<th>Can it change?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Container layer</td>
+<td>One container</td>
+<td><strong>Yes</strong>: every file the running app writes goes here</td>
+</tr>
+<tr>
+<td>Image layers (instruction 1, 2, 3…)</td>
+<td>The image, shared by all its containers</td>
+<td><strong>No</strong>: read-only</td>
+</tr>
+</tbody>
+</table>
+<p>That explains things you've already seen:</p>
+<ul>
+<li><strong>Many containers from one image are cheap.</strong> They all share the same image layers; each only adds its own small container layer.</li>
+<li><strong>Writing a file inside a container never changes the image.</strong> It lands in that container's own layer.</li>
+<li><strong>Removing a container deletes its container layer</strong>, and with it everything the container wrote.</li>
+</ul>
+<div class="demo" data-demo="layerstack"></div>
+<div class="box analogy">
+<p class="box-t">Think of it like a printed form</p>
+<p>The image is a <strong>printed form</strong>, the same for everybody. Each container gets its <strong>own copy with a sheet of tracing paper on top</strong>: you can write anything on the tracing paper, but the printed form underneath stays untouched. Throw the tracing paper away and the form is still clean.</p>
+</div>
+<h2 id="layers-cache--layers-are-cached">Layers are cached</h2>
+<p>When you run <code>docker build .</code>, Docker remembers each layer it built. On the next build it checks every instruction from the top:</p>
+<ul>
+<li><strong>Nothing changed for this step?</strong> Reuse the saved layer. You'll see <strong><code>CACHED</code></strong> next to the step, and it takes no time.</li>
+<li><strong>Something changed?</strong> Rebuild this layer, <strong>and every layer after it</strong>, even if those later steps didn't change themselves.</li>
+</ul>
+<p>How does Docker know something changed? For <code>COPY</code>, it compares the <strong>files</strong> being copied. For <code>RUN</code>, it compares the <strong>command text</strong> (and the layers underneath).</p>
+<div class="box key">
+<p class="box-t">The rule to remember</p>
+<p>As soon as one layer changes, <strong>every instruction after it runs again</strong>. The cache only helps <strong>up to the first change</strong>.</p>
+</div>
+<h2 id="layers-cache--the-problem-npm-install-runs-on-every-code-change">The problem: npm install runs on every code change</h2>
+<p>Look at the original Dockerfile again:</p>
+<div class="hl"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">node</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/node-app</span>
+<span class="k">COPY</span><span class="w"> </span>. /node-app       # copies ALL files, including server.js
+<span class="k">RUN</span><span class="w"> </span>npm install
+<span class="k">EXPOSE</span><span class="w"> </span><span class="s">80</span>
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;node&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;server.js&quot;</span><span class="p">]</span>
+</code></pre></div>
+
+<p>Change one line in <code>server.js</code> and rebuild:</p>
+<ol>
+<li><code>FROM</code> and <code>WORKDIR</code>: <strong>cached</strong>.</li>
+<li><code>COPY . /node-app</code>: a file in the folder changed, so <strong>this layer is rebuilt</strong>.</li>
+<li><code>RUN npm install</code>: it comes after a changed layer, so it <strong>runs again</strong>, downloading every package again, even though <code>package.json</code> didn't change at all.</li>
+</ol>
+<p>So every tiny code change pays for a full <code>npm install</code>. With a real project, that's minutes per build.</p>
+<h2 id="layers-cache--the-fix-copy-package-json-first">The fix: copy package.json first</h2>
+<p>Split the copy in two. First copy <strong>only <code>package.json</code></strong>, run <code>npm install</code>, and <strong>then</strong> copy the rest of the code:</p>
+<div class="hl"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">node</span>
+
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/node-app</span>
+
+<span class="k">COPY</span><span class="w"> </span>package.json /node-app/
+
+<span class="k">RUN</span><span class="w"> </span>npm install
+
+<span class="k">COPY</span><span class="w"> </span>. /node-app
+
+<span class="k">EXPOSE</span><span class="w"> </span><span class="s">80</span>
+
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;node&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;server.js&quot;</span><span class="p">]</span>
+</code></pre></div>
+
+<p>Now change <code>server.js</code> and rebuild:</p>
+<ol>
+<li><code>FROM</code>, <code>WORKDIR</code>: <strong>cached</strong>.</li>
+<li><code>COPY package.json</code>: <code>package.json</code> didn't change, so <strong>cached</strong>.</li>
+<li><code>RUN npm install</code>: everything above it is cached, so <strong>cached</strong> too.</li>
+<li><code>COPY . /node-app</code>: the code changed, so <strong>only this step</strong> (and the ones after it) runs.</li>
+</ol>
+<p><code>npm install</code> only runs again when <strong><code>package.json</code> itself changes</strong>, which is exactly when you <em>want</em> it to.</p>
+<p>Try both Dockerfiles:</p>
+<div class="demo" data-demo="buildcache"></div>
+<div class="box tip">
+<p class="box-t">The general rule for any Dockerfile</p>
+<p>Put the things that <strong>change rarely</strong> at the <strong>top</strong> (base image, installing dependencies) and the things that <strong>change often</strong> at the <strong>bottom</strong> (your source code). The same trick works for Python (<code>requirements.txt</code> then <code>pip install</code>), Java, Go and so on.</p>
+</div>
+<div class="box warn">
+<p class="box-t">Still need to rebuild after code changes</p>
+<p>The cache makes rebuilding <strong>fast</strong>, but you still have to run <code>docker build .</code> (and start a new container) to see code changes. The image is a snapshot taken at build time. Later stations show how to see changes live while developing.</p>
+</div>
+<h2 id="layers-cache--images-and-containers-the-big-picture">Images and containers: the big picture</h2>
+<p>Putting everything so far together:</p>
+<div class="diagram"><svg viewBox="0 0 640 300" role="img" aria-label="Your code goes into an image together with its environment. Many containers are started from that one image, each running the same code and environment.">
+<g font-family="Figtree,sans-serif" font-size="14" text-anchor="middle">
+<rect x="10" y="215" width="130" height="50" rx="10" fill="var(--soft2)" stroke="var(--line)" stroke-width="2"/>
+<text x="75" y="245" font-weight="700" fill="var(--ink)">My code</text>
+<text x="75" y="290" font-size="12.5" fill="var(--muted)">server.js, package.json…</text>
+<path d="M140 240 H190 V165" fill="none" stroke="var(--amber)" stroke-width="3" marker-end="url(#ah)"/>
+<text x="232" y="232" font-size="12.5" fill="var(--muted)">docker build</text>
+<rect x="190" y="40" width="190" height="125" rx="14" fill="color-mix(in srgb,var(--amber) 14%,var(--bg))" stroke="var(--amber)" stroke-width="2.5"/>
+<text x="285" y="66" font-weight="800" fill="var(--ink)">Image (read-only)</text>
+<rect x="210" y="80" width="150" height="34" rx="8" fill="var(--bg)" stroke="var(--line)"/><text x="285" y="102" fill="var(--ink)">My code</text>
+<rect x="210" y="120" width="150" height="34" rx="8" fill="var(--bg)" stroke="var(--line)"/><text x="285" y="142" fill="var(--ink)">Environment</text><text x="285" y="184" font-size="12.5" fill="var(--muted)">environment = Node, npm, packages</text>
+<path d="M380 102 H430 V60 H452 M430 102 V200 H452" fill="none" stroke="var(--blue)" stroke-width="3"/>
+<path d="M446 54 L458 60 L446 66 Z M446 194 L458 200 L446 206 Z" fill="var(--blue)"/>
+<text x="410" y="150" font-size="12.5" fill="var(--muted)" transform="rotate(-90 410 150)">docker run</text>
+<rect x="460" y="15" width="170" height="95" rx="14" fill="color-mix(in srgb,var(--blue) 10%,var(--bg))" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="545" y="40" font-weight="800" fill="var(--ink)">Container 1 (running)</text>
+<text x="545" y="66" fill="var(--ink)">My code</text><text x="545" y="88" fill="var(--ink)">Environment</text>
+<rect x="460" y="155" width="170" height="95" rx="14" fill="color-mix(in srgb,var(--blue) 10%,var(--bg))" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="545" y="180" font-weight="800" fill="var(--ink)">Container 2 (running)</text>
+<text x="545" y="206" fill="var(--ink)">My code</text><text x="545" y="228" fill="var(--ink)">Environment</text>
+</g>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--amber)"/></marker></defs>
+</svg></div>
+
+<ol>
+<li><strong>My code</strong> (plus a Dockerfile) is the starting point.</li>
+<li><strong><code>docker build</code></strong> packs the code <strong>and the environment it needs</strong> (Node, npm, the installed packages) into an <strong>image</strong>. The image is a read-only <strong>template</strong>: it doesn't run by itself.</li>
+<li><strong><code>docker run</code></strong> starts a <strong>container</strong> from the image. A container is the <strong>running unit</strong>: the code executing inside its environment.</li>
+<li>You can start <strong>as many containers as you like from one image</strong>. Each one runs the same code in the same environment, shares the image's layers, and only adds its own small read-write layer.</li>
+</ol>
+<div class="box key">
+<p class="box-t">Image vs container in one line</p>
+<p><strong>Image</strong> = the blueprint (code + environment, read-only, built once). <strong>Container</strong> = a running instance of that blueprint (start, stop, remove, as many as you need).</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does each instruction in a Dockerfile create?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A new container</button>
+<button class="opt" type="button" data-i="1">A new image layer</button>
+<button class="opt" type="button" data-i="2">A new image</button>
+</div><p class="exp" hidden>The image is the stack of all those layers.</p></div>
+<div class="q" data-correct="1"><p class="qt">Where does a file go when the running app writes it inside a container?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Into the top image layer</button>
+<button class="opt" type="button" data-i="1">Into that container's own read-write container layer</button>
+<button class="opt" type="button" data-i="2">Back into your project folder</button>
+</div><p class="exp" hidden>Image layers are read-only. Each container gets its own writable layer, deleted along with the container.</p></div>
+<div class="q" data-correct="1"><p class="qt">In the original Dockerfile, why does changing <code>server.js</code> make <code>npm install</code> run again?</p><div class="opts">
+<button class="opt" type="button" data-i="0">npm always runs on every build</button>
+<button class="opt" type="button" data-i="1"><code>COPY . /node-app</code> changes, and every instruction after a changed layer is rebuilt</button>
+<button class="opt" type="button" data-i="2">Docker deletes node_modules after each build</button>
+</div><p class="exp" hidden>The cache only helps up to the first changed layer.</p></div>
+<div class="q" data-correct="2"><p class="qt">With the optimised Dockerfile, when does <code>npm install</code> run again?</p><div class="opts">
+<button class="opt" type="button" data-i="0">On every build</button>
+<button class="opt" type="button" data-i="1">Whenever any file changes</button>
+<button class="opt" type="button" data-i="2">Only when <code>package.json</code> changes (or something before it)</button>
+</div><p class="exp" hidden><code>COPY package.json</code> is the only thing <code>RUN npm install</code> depends on, so code changes don't break its cache.</p></div>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Every Dockerfile instruction = one <strong>read-only image layer</strong>.</li>
+<li>A container adds one <strong>read-write container layer</strong> on top; deleting the container deletes it.</li>
+<li>Docker <strong>caches</strong> layers. After the first changed layer, <strong>everything below runs again</strong>.</li>
+<li>Copy <code>package.json</code> and run <code>npm install</code> <strong>before</strong> copying the rest of the code, so code changes don't reinstall packages.</li>
+<li>Rarely-changing steps at the top, often-changing steps at the bottom.</li>
+</ul>
+</div>
