@@ -1,7 +1,8 @@
 ::: learn
 - The everyday commands for **images**: tag, list, inspect, remove
 - The everyday commands for **containers**: name, configure, list, remove
-- Attached vs detached containers, `docker logs` and `--rm`
+- `docker start` vs `docker run`: restarting a stopped container
+- Attached vs detached containers, where `console.log()` goes, `docker attach` and `docker logs -f`
 - The one trick that answers most questions: `--help`
 :::
 
@@ -104,20 +105,86 @@ Now `docker stop goalsapp` and `docker logs goalsapp` are easy to type. A name c
 | `--name goalsapp` | Give the container a name |
 | `--rm` | **Remove the container automatically** when it stops |
 
-### Attached vs detached
+### Stopping and restarting: docker start vs docker run
 
-- **Attached** (the default for `docker run`): your terminal shows the container's output, and the prompt doesn't come back until the container stops.
-- **Detached** (`-d`): the container runs in the background. Docker prints its ID and gives you the prompt back.
-
-`docker start` is the other way round: it runs **detached by default**. Add `-a` to attach (`docker start -a goalsapp`), or `-a -i` to also type into it.
-
-To see the output of a detached container:
+`docker run` **always creates a brand-new container** from an image. But if nothing in your code changed, you don't need a new one: the old, stopped container is still there (see `docker ps -a`) and can simply be started again.
 
 ```bash
-docker logs goalsapp        # everything it has printed so far
-docker logs -f goalsapp     # keep following new output (Ctrl+C to stop following)
-docker attach goalsapp      # attach your terminal to it again
+docker stop goalsapp       # stop it (it's kept, not deleted)
+docker start goalsapp      # start the SAME container again, detached (prompt comes back)
+docker start -a goalsapp   # start it again in ATTACHED mode: see its console.log() output here
 ```
+
+`-a` (attach) makes `docker start` behave like an attached `docker run`: the output shows in your terminal and the terminal stays blocked.
+
+::: warn docker start takes a container, not an image
+`docker start -a goalsapp` uses the **container** name (or ID) from `docker ps -a`, not the image name. `docker start -a goals` would fail with "No such container", because `goals` is an image. Images are only used with `docker run`.
+:::
+
+| | `docker run` | `docker start` |
+|---|---|---|
+| What it does | Creates a **new** container from an **image**, then starts it | Starts an **existing, stopped** container |
+| Needs | An image name or ID | A container name or ID |
+| Options like `-p`, `--name` | Set here | Not needed: the container keeps the settings it was created with (same port mapping, same name) |
+| Terminal | **Attached** by default (blocks your terminal) | **Detached** by default (prompt comes back) |
+| Use it when | First run, or after rebuilding the image because the code changed | Nothing changed, you just want the stopped container back |
+
+::: warn Code changed? docker start won't pick it up
+A container runs the image it was created from. If you edit `server.js`, rebuild the image (`docker build`) and create a **new** container with `docker run`. `docker start` only restarts the old one, old code included.
+:::
+
+### Attached vs detached
+
+Containers run in one of two modes:
+
+- **Attached**: your terminal is connected to the container. Everything the app prints (every `console.log()` in `server.js`) shows up in that terminal, but the terminal is **blocked**: the prompt doesn't come back while the container runs. You need a second terminal for other commands.
+- **Detached**: the container runs **in the background**. Docker gives you the prompt back straight away, and the app's output **doesn't** appear in your terminal.
+
+| | Attached | Detached |
+|---|---|---|
+| `docker run` | **default** | add **`-d`** |
+| `docker start` | add **`-a`** | **default** |
+| Terminal | Blocked until the container stops | Free right away |
+| `console.log()` output | Shown live in that terminal | Not shown, but **kept**: read it with `docker logs` |
+
+Our goals app does `console.log(enteredGoal)` whenever you submit the form. Run it **attached** and each new goal appears in your terminal. Run it with **`-d`** and you see nothing, even though the log still happens inside the container.
+
+```bash
+docker run -p 3000:80 --name goalsapp goals       # attached: goals appear here, terminal blocked
+docker run -d -p 3000:80 --name goalsapp goals    # detached: prompt comes back, no output shown
+```
+
+(Remove the first container before running the second one, because the name `goalsapp` can only be used once.)
+
+### Seeing the output again: docker attach and docker logs
+
+Started detached but want to see what the app prints? Two options:
+
+```bash
+docker attach goalsapp      # attach your terminal again: new output from now on, terminal blocked
+docker logs goalsapp        # print everything the container has logged so far, then return
+docker logs -f goalsapp     # print past logs AND keep following new ones (Ctrl+C stops following)
+```
+
+- **`docker attach`** reconnects your terminal to a running container. You see **new** output from that moment on.
+- **`docker logs`** shows **everything the container has printed since it started**, even while you weren't attached. It's a snapshot and your prompt comes back.
+- **`docker logs -f`** (`-f` = follow) shows the past logs and then keeps streaming new ones, like being attached. Press **Ctrl+C** to stop following; the container keeps running.
+
+::: tip Which one should I use?
+For a web server you rarely need to type into, run it **detached** (`-d`) and check **`docker logs -f`** when you want to watch it. For a container you interact with (like `node` with `-it`), stay attached.
+:::
+
+Try it with two terminals:
+
+[[demo:attach]]
+
+::: broke Ctrl+C doesn't stop my attached Node container
+**What happened:** the container was running attached, and pressing Ctrl+C didn't stop it.
+
+**Why:** the Node server is the container's main process, and it often doesn't react to Ctrl+C there.
+
+**Fix:** open a second terminal and run `docker stop goalsapp`. Or run it detached with `-d` from the start.
+:::
 
 ### Listing containers
 
@@ -149,6 +216,16 @@ Here's a playground that behaves like Docker for the commands in this station. C
 [[demo:cli]]
 
 ::: quiz
+? Your code hasn't changed and the stopped container `goalsapp` still exists. What's the quickest way to run the app again?
+- `docker run -p 3000:80 goals` again
++ `docker start goalsapp`
+- `docker build .` and then `docker run`
+> `docker start` restarts the existing container with the same settings. No new container, no rebuild.
+? You run the goals app with `docker run -d …` and submit a goal. Where does the `console.log()` output go?
+- Nowhere: detached containers don't log
+- It appears in your terminal anyway
++ It's kept by Docker: see it with `docker logs` (or `docker attach` for new output)
+> Detached only means your terminal isn't connected. The output is still recorded.
 ? How do you give an image the name `goals` with the tag `latest` while building it?
 - `docker build --name goals:latest .`
 + `docker build -t goals:latest .`
@@ -180,6 +257,8 @@ Here's a playground that behaves like Docker for the commands in this station. C
 - Stuck? Add **`--help`** to any command.
 - **Images:** name with `-t name:tag` (or `docker tag`), list with `docker images`, inspect with `docker image inspect`, remove with `docker rmi` / `docker image prune`.
 - **Containers:** name with `--name`, list with `docker ps -a`, remove with `docker rm` / `docker container prune`, or let `--rm` do it.
-- `docker run` is **attached** by default (`-d` to detach); `docker start` is **detached** by default (`-a` to attach). `docker logs` shows the output.
+- `docker run` makes a **new** container; `docker start` restarts a **stopped** one (no code change needed).
+- `docker run` is **attached** by default (`-d` to detach); `docker start` is **detached** by default (`-a` to attach).
+- Attached: `console.log()` shows live and the terminal is blocked. Detached: see it with `docker logs` (`-f` to follow) or `docker attach`.
 - An image can't be removed while any container (even a stopped one) uses it.
 :::

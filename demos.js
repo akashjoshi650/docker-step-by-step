@@ -523,5 +523,95 @@ window.Demos = {
     });
     out("You have two images: node, and the untagged 609987c from the last station. Try the buttons in order.", "dim");
   },
+
+  /* ---------- attached vs detached, with two terminals ---------- */
+  attach(el) {
+    let c = null, logs = [], goalN = 0;
+    const blocked = { 1: null, 2: null }; // null | "attached" | "follow"
+    const GOALS = ["Learn Docker!", "Finish the Compose section", "Build my own image", "Get job-ready", "Ship a project"];
+    frame(el, "attached vs detached", "Commands run in the first free terminal. Set a goal in the browser to trigger <code>console.log()</code> in server.js, and watch where the output appears.", `
+      <div class="row" style="gap:6px">
+        <button class="dbtn" data-a="run">docker run -p 3000:80 --name goalsapp goals</button>
+        <button class="dbtn" data-a="rund">docker run -d -p 3000:80 --name goalsapp goals</button>
+        <button class="dbtn" data-a="stop">docker stop goalsapp</button>
+        <button class="dbtn" data-a="start">docker start goalsapp</button>
+        <button class="dbtn" data-a="starta">docker start -a goalsapp</button>
+        <button class="dbtn" data-a="attach">docker attach goalsapp</button>
+        <button class="dbtn" data-a="logs">docker logs goalsapp</button>
+        <button class="dbtn" data-a="logsf">docker logs -f goalsapp</button>
+        <button class="dbtn" data-a="rm">docker rm goalsapp</button>
+      </div>
+      <div class="row"><button class="dbtn pri" data-a="goal">Browser: Set Course Goal</button><span class="meta" data-state></span></div>
+      <div class="panes">
+        <div><h4 class="meta" style="margin:0 0 4px" data-h="1"></h4><div class="term" data-t="1" style="height:230px"></div><button class="dbtn" data-cc="1" style="min-height:32px;margin-top:6px">Ctrl+C in terminal 1</button></div>
+        <div><h4 class="meta" style="margin:0 0 4px" data-h="2"></h4><div class="term" data-t="2" style="height:230px"></div><button class="dbtn" data-cc="2" style="min-height:32px;margin-top:6px">Ctrl+C in terminal 2</button></div>
+      </div>`);
+    const T = { 1: makeTerm($(el, '[data-t="1"]')), 2: makeTerm($(el, '[data-t="2"]')) };
+    const free = () => (!blocked[1] ? 1 : !blocked[2] ? 2 : null);
+    const paint = () => {
+      [1, 2].forEach((n) => ($(el, `[data-h="${n}"]`).textContent = `Terminal ${n}: ${blocked[n] === "attached" ? "BLOCKED, attached to goalsapp" : blocked[n] === "follow" ? "BLOCKED, following logs" : "free (prompt ready)"}`));
+      $(el, "[data-state]").textContent = !c ? "No goalsapp container yet." : `goalsapp is ${c.up ? "running" : "stopped (Exited)"}`;
+    };
+    const release = () => [1, 2].forEach((n) => { if (blocked[n]) { T[n].out("(container stopped: prompt is back)", "dim"); blocked[n] = null; } });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.cc) {
+        const n = b.dataset.cc;
+        if (blocked[n] === "follow") { T[n].out("^C  (stopped following; the container keeps running)", "dim"); blocked[n] = null; }
+        else if (blocked[n] === "attached") T[n].out("^C  (a Node server running as the container's main process often ignores this. Use docker stop goalsapp from the other terminal.)", "dim");
+        else T[n].out("^C", "dim");
+        return paint();
+      }
+      const a = b.dataset.a;
+      if (a === "goal") {
+        if (!c || !c.up) { T[1].out("(browser: localhost:3000 can't be reached, the container isn't running)", "bad"); return paint(); }
+        const g = GOALS[goalN++ % GOALS.length];
+        logs.push(g);
+        let shown = false;
+        [1, 2].forEach((n) => { if (blocked[n]) { T[n].out(g, "ok"); shown = true; } });
+        if (!shown) { const n = free(); T[n].out(`(browser: goal set to "${g}". console.log ran, but no terminal is attached, so nothing shows here. It's saved for docker logs.)`, "dim"); }
+        return paint();
+      }
+      const n = free();
+      if (!n) { T[2].out("(both terminals are blocked: press Ctrl+C in one, or stop the container)", "bad"); return paint(); }
+      const t = T[n], cmd = b.textContent;
+      t.cmd(cmd);
+      if (a === "run" || a === "rund") {
+        if (c) { t.out('Conflict: the container name "goalsapp" is already in use. Start the existing one with docker start, or remove it first with docker rm.', "bad"); return paint(); }
+        c = { up: true }; logs = [];
+        if (a === "run") { blocked[n] = "attached"; t.out("(attached: console.log output appears here, and the prompt won't come back)", "dim"); }
+        else t.out("3f9c2a7d1b6e8f04c5a2…  (detached: prompt is back right away)", "dim");
+      }
+      if (a === "stop") { if (!c) t.out("No such container: goalsapp", "bad"); else { c.up = false; t.out("goalsapp"); release(); } }
+      if (a === "start" || a === "starta") {
+        if (!c) t.out("No such container: goalsapp", "bad");
+        else {
+          c.up = true;
+          if (a === "start") t.out("goalsapp");
+          if (a === "starta") { blocked[n] = "attached"; t.out("(attached with -a)", "dim"); }
+          else t.out("(docker start is detached by default: same container, no rebuild, prompt is back)", "dim");
+        }
+      }
+      if (a === "attach") {
+        if (!c || !c.up) t.out("You cannot attach to a stopped container. Start it first.", "bad");
+        else { blocked[n] = "attached"; t.out("(attached again: new console.log output appears here from now on)", "dim"); }
+      }
+      if (a === "logs" || a === "logsf") {
+        if (!c) t.out("No such container: goalsapp", "bad");
+        else {
+          logs.length ? logs.forEach((l) => t.out(l)) : t.out("(nothing logged yet)", "dim");
+          if (a === "logsf") { blocked[n] = "follow"; t.out("(following: new output will appear here, Ctrl+C to stop following)", "dim"); }
+        }
+      }
+      if (a === "rm") {
+        if (!c) t.out("No such container: goalsapp", "bad");
+        else if (c.up) t.out("You cannot remove a running container. Stop it first.", "bad");
+        else { c = null; logs = []; t.out("goalsapp"); }
+      }
+      paint();
+    });
+    paint();
+  },
 };
 }

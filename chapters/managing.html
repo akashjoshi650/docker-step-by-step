@@ -3,7 +3,8 @@
 <ul>
 <li>The everyday commands for <strong>images</strong>: tag, list, inspect, remove</li>
 <li>The everyday commands for <strong>containers</strong>: name, configure, list, remove</li>
-<li>Attached vs detached containers, <code>docker logs</code> and <code>--rm</code></li>
+<li><code>docker start</code> vs <code>docker run</code>: restarting a stopped container</li>
+<li>Attached vs detached containers, where <code>console.log()</code> goes, <code>docker attach</code> and <code>docker logs -f</code></li>
 <li>The one trick that answers most questions: <code>--help</code></li>
 </ul>
 </div>
@@ -130,18 +131,125 @@ docker image prune -a
 </tr>
 </tbody>
 </table>
-<h3>Attached vs detached</h3>
-<ul>
-<li><strong>Attached</strong> (the default for <code>docker run</code>): your terminal shows the container's output, and the prompt doesn't come back until the container stops.</li>
-<li><strong>Detached</strong> (<code>-d</code>): the container runs in the background. Docker prints its ID and gives you the prompt back.</li>
-</ul>
-<p><code>docker start</code> is the other way round: it runs <strong>detached by default</strong>. Add <code>-a</code> to attach (<code>docker start -a goalsapp</code>), or <code>-a -i</code> to also type into it.</p>
-<p>To see the output of a detached container:</p>
-<div class="hl"><pre><span></span><code>docker logs goalsapp        <span class="c1"># everything it has printed so far</span>
-docker logs -f goalsapp     <span class="c1"># keep following new output (Ctrl+C to stop following)</span>
-docker attach goalsapp      <span class="c1"># attach your terminal to it again</span>
+<h3>Stopping and restarting: docker start vs docker run</h3>
+<p><code>docker run</code> <strong>always creates a brand-new container</strong> from an image. But if nothing in your code changed, you don't need a new one: the old, stopped container is still there (see <code>docker ps -a</code>) and can simply be started again.</p>
+<div class="hl"><pre><span></span><code>docker stop goalsapp       <span class="c1"># stop it (it&#39;s kept, not deleted)</span>
+docker start goalsapp      <span class="c1"># start the SAME container again, detached (prompt comes back)</span>
+docker start -a goalsapp   <span class="c1"># start it again in ATTACHED mode: see its console.log() output here</span>
 </code></pre></div>
 
+<p><code>-a</code> (attach) makes <code>docker start</code> behave like an attached <code>docker run</code>: the output shows in your terminal and the terminal stays blocked.</p>
+<div class="box warn">
+<p class="box-t">docker start takes a container, not an image</p>
+<p><code>docker start -a goalsapp</code> uses the <strong>container</strong> name (or ID) from <code>docker ps -a</code>, not the image name. <code>docker start -a goals</code> would fail with "No such container", because <code>goals</code> is an image. Images are only used with <code>docker run</code>.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>docker run</code></th>
+<th><code>docker start</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it does</td>
+<td>Creates a <strong>new</strong> container from an <strong>image</strong>, then starts it</td>
+<td>Starts an <strong>existing, stopped</strong> container</td>
+</tr>
+<tr>
+<td>Needs</td>
+<td>An image name or ID</td>
+<td>A container name or ID</td>
+</tr>
+<tr>
+<td>Options like <code>-p</code>, <code>--name</code></td>
+<td>Set here</td>
+<td>Not needed: the container keeps the settings it was created with (same port mapping, same name)</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td><strong>Attached</strong> by default (blocks your terminal)</td>
+<td><strong>Detached</strong> by default (prompt comes back)</td>
+</tr>
+<tr>
+<td>Use it when</td>
+<td>First run, or after rebuilding the image because the code changed</td>
+<td>Nothing changed, you just want the stopped container back</td>
+</tr>
+</tbody>
+</table>
+<div class="box warn">
+<p class="box-t">Code changed? docker start won&#x27;t pick it up</p>
+<p>A container runs the image it was created from. If you edit <code>server.js</code>, rebuild the image (<code>docker build</code>) and create a <strong>new</strong> container with <code>docker run</code>. <code>docker start</code> only restarts the old one, old code included.</p>
+</div>
+<h3>Attached vs detached</h3>
+<p>Containers run in one of two modes:</p>
+<ul>
+<li><strong>Attached</strong>: your terminal is connected to the container. Everything the app prints (every <code>console.log()</code> in <code>server.js</code>) shows up in that terminal, but the terminal is <strong>blocked</strong>: the prompt doesn't come back while the container runs. You need a second terminal for other commands.</li>
+<li><strong>Detached</strong>: the container runs <strong>in the background</strong>. Docker gives you the prompt back straight away, and the app's output <strong>doesn't</strong> appear in your terminal.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Attached</th>
+<th>Detached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker run</code></td>
+<td><strong>default</strong></td>
+<td>add <strong><code>-d</code></strong></td>
+</tr>
+<tr>
+<td><code>docker start</code></td>
+<td>add <strong><code>-a</code></strong></td>
+<td><strong>default</strong></td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td>Blocked until the container stops</td>
+<td>Free right away</td>
+</tr>
+<tr>
+<td><code>console.log()</code> output</td>
+<td>Shown live in that terminal</td>
+<td>Not shown, but <strong>kept</strong>: read it with <code>docker logs</code></td>
+</tr>
+</tbody>
+</table>
+<p>Our goals app does <code>console.log(enteredGoal)</code> whenever you submit the form. Run it <strong>attached</strong> and each new goal appears in your terminal. Run it with <strong><code>-d</code></strong> and you see nothing, even though the log still happens inside the container.</p>
+<div class="hl"><pre><span></span><code>docker run -p <span class="m">3000</span>:80 --name goalsapp goals       <span class="c1"># attached: goals appear here, terminal blocked</span>
+docker run -d -p <span class="m">3000</span>:80 --name goalsapp goals    <span class="c1"># detached: prompt comes back, no output shown</span>
+</code></pre></div>
+
+<p>(Remove the first container before running the second one, because the name <code>goalsapp</code> can only be used once.)</p>
+<h3>Seeing the output again: docker attach and docker logs</h3>
+<p>Started detached but want to see what the app prints? Two options:</p>
+<div class="hl"><pre><span></span><code>docker attach goalsapp      <span class="c1"># attach your terminal again: new output from now on, terminal blocked</span>
+docker logs goalsapp        <span class="c1"># print everything the container has logged so far, then return</span>
+docker logs -f goalsapp     <span class="c1"># print past logs AND keep following new ones (Ctrl+C stops following)</span>
+</code></pre></div>
+
+<ul>
+<li><strong><code>docker attach</code></strong> reconnects your terminal to a running container. You see <strong>new</strong> output from that moment on.</li>
+<li><strong><code>docker logs</code></strong> shows <strong>everything the container has printed since it started</strong>, even while you weren't attached. It's a snapshot and your prompt comes back.</li>
+<li><strong><code>docker logs -f</code></strong> (<code>-f</code> = follow) shows the past logs and then keeps streaming new ones, like being attached. Press <strong>Ctrl+C</strong> to stop following; the container keeps running.</li>
+</ul>
+<div class="box tip">
+<p class="box-t">Which one should I use?</p>
+<p>For a web server you rarely need to type into, run it <strong>detached</strong> (<code>-d</code>) and check <strong><code>docker logs -f</code></strong> when you want to watch it. For a container you interact with (like <code>node</code> with <code>-it</code>), stay attached.</p>
+</div>
+<p>Try it with two terminals:</p>
+<div class="demo" data-demo="attach"></div>
+<div class="box broke">
+<p class="box-t">Ctrl+C doesn&#x27;t stop my attached Node container</p>
+<p><strong>What happened:</strong> the container was running attached, and pressing Ctrl+C didn't stop it.</p>
+<p><strong>Why:</strong> the Node server is the container's main process, and it often doesn't react to Ctrl+C there.</p>
+<p><strong>Fix:</strong> open a second terminal and run <code>docker stop goalsapp</code>. Or run it detached with <code>-d</code> from the start.</p>
+</div>
 <h3>Listing containers</h3>
 <div class="hl"><pre><span></span><code>docker ps        <span class="c1"># running containers</span>
 docker ps -a     <span class="c1"># all containers, including stopped ones</span>
@@ -166,6 +274,16 @@ docker container prune
 <p>Here's a playground that behaves like Docker for the commands in this station. Click the buttons in order, or type your own commands. Try breaking things too: remove an image a container is using, or reuse a container name.</p>
 <div class="demo" data-demo="cli"></div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Your code hasn't changed and the stopped container <code>goalsapp</code> still exists. What's the quickest way to run the app again?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>docker run -p 3000:80 goals</code> again</button>
+<button class="opt" type="button" data-i="1"><code>docker start goalsapp</code></button>
+<button class="opt" type="button" data-i="2"><code>docker build .</code> and then <code>docker run</code></button>
+</div><p class="exp" hidden><code>docker start</code> restarts the existing container with the same settings. No new container, no rebuild.</p></div>
+<div class="q" data-correct="2"><p class="qt">You run the goals app with <code>docker run -d …</code> and submit a goal. Where does the <code>console.log()</code> output go?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Nowhere: detached containers don't log</button>
+<button class="opt" type="button" data-i="1">It appears in your terminal anyway</button>
+<button class="opt" type="button" data-i="2">It's kept by Docker: see it with <code>docker logs</code> (or <code>docker attach</code> for new output)</button>
+</div><p class="exp" hidden>Detached only means your terminal isn't connected. The output is still recorded.</p></div>
 <div class="q" data-correct="1"><p class="qt">How do you give an image the name <code>goals</code> with the tag <code>latest</code> while building it?</p><div class="opts">
 <button class="opt" type="button" data-i="0"><code>docker build --name goals:latest .</code></button>
 <button class="opt" type="button" data-i="1"><code>docker build -t goals:latest .</code></button>
@@ -198,7 +316,9 @@ docker container prune
 <li>Stuck? Add <strong><code>--help</code></strong> to any command.</li>
 <li><strong>Images:</strong> name with <code>-t name:tag</code> (or <code>docker tag</code>), list with <code>docker images</code>, inspect with <code>docker image inspect</code>, remove with <code>docker rmi</code> / <code>docker image prune</code>.</li>
 <li><strong>Containers:</strong> name with <code>--name</code>, list with <code>docker ps -a</code>, remove with <code>docker rm</code> / <code>docker container prune</code>, or let <code>--rm</code> do it.</li>
-<li><code>docker run</code> is <strong>attached</strong> by default (<code>-d</code> to detach); <code>docker start</code> is <strong>detached</strong> by default (<code>-a</code> to attach). <code>docker logs</code> shows the output.</li>
+<li><code>docker run</code> makes a <strong>new</strong> container; <code>docker start</code> restarts a <strong>stopped</strong> one (no code change needed).</li>
+<li><code>docker run</code> is <strong>attached</strong> by default (<code>-d</code> to detach); <code>docker start</code> is <strong>detached</strong> by default (<code>-a</code> to attach).</li>
+<li>Attached: <code>console.log()</code> shows live and the terminal is blocked. Detached: see it with <code>docker logs</code> (<code>-f</code> to follow) or <code>docker attach</code>.</li>
 <li>An image can't be removed while any container (even a stopped one) uses it.</li>
 </ul>
 </div>
