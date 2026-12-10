@@ -219,7 +219,91 @@
 <span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;node&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;server.js&quot;</span><span class="p">]</span>
 </code></pre></div>
 
-<p>Click each line below to see what it does and <strong>when</strong> it runs:</p>
+<p>Each line is an <strong>instruction</strong>: a keyword in capitals followed by its arguments. Docker reads them <strong>from top to bottom</strong>. Here's what every one does.</p>
+<h4><code>FROM node</code>: the starting point</h4>
+<p>Every Dockerfile begins with <code>FROM</code>. It names the <strong>base image</strong> to build on, here the official <code>node</code> image from Docker Hub (Linux + Node.js + npm). If you don't have it locally, Docker downloads it during the build. Everything after this line is added <strong>on top of</strong> it.</p>
+<h4><code>WORKDIR /node-app</code>: the working folder</h4>
+<p>Sets the <strong>current folder inside the image</strong> (like running <code>cd /node-app</code>). If the folder doesn't exist, Docker creates it. Every instruction after it (<code>COPY</code>, <code>RUN</code>, <code>CMD</code>) runs <strong>inside this folder</strong>, and so does the container when it starts.</p>
+<p>Without <code>WORKDIR</code>, everything would run in the root folder <code>/</code>, mixed in with Linux's own files, and <code>npm install</code> would put <code>node_modules</code> there too.</p>
+<h4><code>COPY . /node-app</code>: put your code into the image</h4>
+<p><code>COPY</code> takes two paths: <strong><code>COPY &lt;source&gt; &lt;destination&gt;</code></strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>first <code>.</code></td>
+<td>The <strong>source</strong> on your computer: everything in the folder you build from (the <em>build context</em>, the <code>.</code> in <code>docker build .</code>), so <code>server.js</code>, <code>package.json</code>, <code>public/</code> and the Dockerfile itself</td>
+</tr>
+<tr>
+<td><code>/node-app</code></td>
+<td>The <strong>destination inside the image</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Because <code>WORKDIR</code> already made <code>/node-app</code> the current folder, you could also write <code>COPY . .</code> (from here, to the current folder inside the image). Writing the full path just makes it clearer.</p>
+<div class="box tip">
+<p class="box-t">Keep files out with .dockerignore</p>
+<p>A <code>.dockerignore</code> file (same idea as <code>.gitignore</code>) lists things <code>COPY</code> should skip, like <code>node_modules</code> or <code>.git</code>. You'll meet it properly in a later station.</p>
+</div>
+<h4><code>RUN npm install</code>: run a command while building</h4>
+<p><code>RUN</code> executes a command <strong>inside the image, during <code>docker build</code></strong>, and saves the result as part of the image. Here <code>npm install</code> reads <code>package.json</code> (already copied in) and installs <code>express</code> and <code>body-parser</code> into <code>/node-app/node_modules</code>. So the finished image already contains everything the app needs.</p>
+<p>You can have as many <code>RUN</code> lines as you need, for example <code>RUN apt-get install …</code> to add system tools.</p>
+<h4><code>EXPOSE 80</code>: document the port</h4>
+<p>Says that the app inside <strong>listens on port 80</strong> (because <code>server.js</code> does <code>app.listen(80)</code>). It's <strong>documentation only</strong>: it doesn't open or publish anything. You still need <code>-p</code> when you run the container. (Section 4 below explains this.)</p>
+<h4><code>CMD ["node", "server.js"]</code>: what to run when a container starts</h4>
+<p><code>CMD</code> is <strong>not</strong> run during the build. It's saved in the image as the <strong>default command for every container</strong> started from it. When you <code>docker run</code> the image, Docker goes to <code>WORKDIR</code> (<code>/node-app</code>) and runs <code>node server.js</code>, starting the Express server.</p>
+<ul>
+<li>Write it as a <strong>list</strong> of strings: the program first, then each argument (<code>["node", "server.js"]</code>, not <code>"node server.js"</code>).</li>
+<li>A Dockerfile has only <strong>one</strong> <code>CMD</code>. If you write several, the last one wins.</li>
+<li>If the image has no <code>CMD</code>, it uses the base image's command. For <code>node</code> that's the Node REPL, which is exactly what <code>docker run node</code> started earlier.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Instruction</th>
+<th>When it runs</th>
+<th>What it does here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FROM</code></td>
+<td><code>docker build</code></td>
+<td>Start from the <code>node</code> image</td>
+</tr>
+<tr>
+<td><code>WORKDIR</code></td>
+<td><code>docker build</code> (and sets the folder for the container)</td>
+<td>Create and switch to <code>/node-app</code></td>
+</tr>
+<tr>
+<td><code>COPY</code></td>
+<td><code>docker build</code></td>
+<td>Copy the project into <code>/node-app</code></td>
+</tr>
+<tr>
+<td><code>RUN</code></td>
+<td><code>docker build</code></td>
+<td>Install the npm packages</td>
+</tr>
+<tr>
+<td><code>EXPOSE</code></td>
+<td>never: it's a note</td>
+<td>Document port 80</td>
+</tr>
+<tr>
+<td><code>CMD</code></td>
+<td><strong><code>docker run</code></strong>, every time a container starts</td>
+<td>Start <code>node server.js</code></td>
+</tr>
+</tbody>
+</table>
+<p>Now click each line below to see the same thing interactively, and <strong>when</strong> each line runs:</p>
 <div class="demo" data-demo="dockerfile"></div>
 <div class="box warn">
 <p class="box-t">RUN vs CMD</p>

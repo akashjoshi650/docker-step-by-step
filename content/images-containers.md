@@ -248,7 +248,61 @@ EXPOSE 80
 CMD ["node", "server.js"]
 ```
 
-Click each line below to see what it does and **when** it runs:
+Each line is an **instruction**: a keyword in capitals followed by its arguments. Docker reads them **from top to bottom**. Here's what every one does.
+
+#### `FROM node`: the starting point
+
+Every Dockerfile begins with `FROM`. It names the **base image** to build on, here the official `node` image from Docker Hub (Linux + Node.js + npm). If you don't have it locally, Docker downloads it during the build. Everything after this line is added **on top of** it.
+
+#### `WORKDIR /node-app`: the working folder
+
+Sets the **current folder inside the image** (like running `cd /node-app`). If the folder doesn't exist, Docker creates it. Every instruction after it (`COPY`, `RUN`, `CMD`) runs **inside this folder**, and so does the container when it starts.
+
+Without `WORKDIR`, everything would run in the root folder `/`, mixed in with Linux's own files, and `npm install` would put `node_modules` there too.
+
+#### `COPY . /node-app`: put your code into the image
+
+`COPY` takes two paths: **`COPY <source> <destination>`**.
+
+| Part | Meaning |
+|---|---|
+| first `.` | The **source** on your computer: everything in the folder you build from (the *build context*, the `.` in `docker build .`), so `server.js`, `package.json`, `public/` and the Dockerfile itself |
+| `/node-app` | The **destination inside the image** |
+
+Because `WORKDIR` already made `/node-app` the current folder, you could also write `COPY . .` (from here, to the current folder inside the image). Writing the full path just makes it clearer.
+
+::: tip Keep files out with .dockerignore
+A `.dockerignore` file (same idea as `.gitignore`) lists things `COPY` should skip, like `node_modules` or `.git`. You'll meet it properly in a later station.
+:::
+
+#### `RUN npm install`: run a command while building
+
+`RUN` executes a command **inside the image, during `docker build`**, and saves the result as part of the image. Here `npm install` reads `package.json` (already copied in) and installs `express` and `body-parser` into `/node-app/node_modules`. So the finished image already contains everything the app needs.
+
+You can have as many `RUN` lines as you need, for example `RUN apt-get install …` to add system tools.
+
+#### `EXPOSE 80`: document the port
+
+Says that the app inside **listens on port 80** (because `server.js` does `app.listen(80)`). It's **documentation only**: it doesn't open or publish anything. You still need `-p` when you run the container. (Section 4 below explains this.)
+
+#### `CMD ["node", "server.js"]`: what to run when a container starts
+
+`CMD` is **not** run during the build. It's saved in the image as the **default command for every container** started from it. When you `docker run` the image, Docker goes to `WORKDIR` (`/node-app`) and runs `node server.js`, starting the Express server.
+
+- Write it as a **list** of strings: the program first, then each argument (`["node", "server.js"]`, not `"node server.js"`).
+- A Dockerfile has only **one** `CMD`. If you write several, the last one wins.
+- If the image has no `CMD`, it uses the base image's command. For `node` that's the Node REPL, which is exactly what `docker run node` started earlier.
+
+| Instruction | When it runs | What it does here |
+|---|---|---|
+| `FROM` | `docker build` | Start from the `node` image |
+| `WORKDIR` | `docker build` (and sets the folder for the container) | Create and switch to `/node-app` |
+| `COPY` | `docker build` | Copy the project into `/node-app` |
+| `RUN` | `docker build` | Install the npm packages |
+| `EXPOSE` | never: it's a note | Document port 80 |
+| `CMD` | **`docker run`**, every time a container starts | Start `node server.js` |
+
+Now click each line below to see the same thing interactively, and **when** each line runs:
 
 [[demo:dockerfile]]
 
