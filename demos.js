@@ -613,5 +613,60 @@ window.Demos = {
     });
     paint();
   },
+
+  /* ---------- interactive mode with the Python random number app ---------- */
+  interactive(el) {
+    let made = false, step = null, mn = null, mode = null, err = false;
+    frame(el, "interactive mode: -i and -t", "My Python app asks for two numbers with <code>input()</code>. Try each way of starting it and see when you can actually type an answer.", `
+      <div class="row" style="gap:6px">
+        <button class="dbtn" data-a="plain">docker run rng</button>
+        <button class="dbtn pri" data-a="it">docker run -it --name rngapp rng</button>
+        <button class="dbtn" data-a="start">docker start rngapp</button>
+        <button class="dbtn" data-a="starta">docker start -a rngapp</button>
+        <button class="dbtn" data-a="startai">docker start -a -i rngapp</button>
+      </div>
+      <div class="term" data-term style="height:220px"></div>
+      <form data-f class="row" style="margin-top:10px"><input data-i inputmode="numeric" autocomplete="off" placeholder="type here and press Enter" style="flex:1;min-width:160px;min-height:42px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:14px 'JetBrains Mono',monospace;background:var(--bg);color:var(--ink)" disabled><button class="dbtn pri" disabled data-send>Enter</button></form>
+      <p class="empty" data-hint style="margin:4px 0 0"></p>`);
+    const term = makeTerm($(el, "[data-term]"));
+    const input = $(el, "[data-i]"), send = $(el, "[data-send]"), hint = $(el, "[data-hint]");
+    const typing = (on, why) => { input.disabled = !on; send.disabled = !on; hint.textContent = why; if (on) input.focus(); };
+    const ask = () => { step = "min"; term.out("Enter the minimum number: "); };
+    el.addEventListener("click", (e) => {
+      const a = e.target.closest("button")?.dataset.a;
+      if (!a) return;
+      term.cmd(e.target.closest("button").textContent);
+      step = null; mode = a;
+      if (a === "plain") {
+        term.out("Enter the minimum number: Traceback (most recent call last):");
+        term.out('  File "/app/rng.py", line 3, in <module>');
+        term.out("EOFError: EOF when reading a line", "bad");
+        term.out("(no -i: the container's input is closed, so input() gets nothing and the app crashes)", "dim");
+        return typing(false, "Without -i you never get a chance to type.");
+      }
+      if (a === "it") { made = true; ask(); return typing(true, "-i keeps input open, -t gives you a proper terminal: type the minimum number."); }
+      if (!made) { term.out("Error: No such container: rngapp (run it with docker run -it --name rngapp rng first)", "bad"); return typing(false, ""); }
+      if (a === "start") { term.out("rngapp"); term.out("(started detached: the app is waiting for input in the background, but you can't see or answer it)", "dim"); return typing(false, "Detached: you can't type into it."); }
+      if (a === "starta") { ask(); return typing(false, "Attached with -a: you see the question, but without -i your typing doesn't reach the container. (Stop it with docker stop rngapp.)"); }
+      if (a === "startai") { ask(); return typing(true, "-a shows the output, -i sends your typing in. The container already has its terminal (-t) from when it was created."); }
+    });
+    $(el, "[data-f]").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = input.value.trim(); input.value = "";
+      if (!step || v === "") return;
+      term.out(v, "ok");
+      const n = parseInt(v, 10);
+      if (Number.isNaN(n)) {
+        term.out(`ValueError: invalid literal for int() with base 10: '${v}'`, "bad");
+        step = null; return typing(false, "int() only accepts whole numbers, so the app crashed. Start it again.");
+      }
+      if (step === "min") { mn = n; step = "max"; return term.out("Enter the maximum number: "); }
+      if (n < mn) term.out("The maximum number must be greater than the minimum number");
+      else term.out(`The random number is:  ${mn + Math.floor(Math.random() * (n - mn + 1))}`);
+      term.out("(the script ended, so the container stopped: Exited (0). Restart it with docker start -a -i rngapp)", "dim");
+      step = null; typing(false, "");
+    });
+    term.out("Start with docker run rng to see what goes wrong, then try -it.", "dim");
+  },
 };
 }

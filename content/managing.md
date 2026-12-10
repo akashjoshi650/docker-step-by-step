@@ -3,6 +3,8 @@
 - The everyday commands for **containers**: name, configure, list, remove
 - `docker start` vs `docker run`: restarting a stopped container
 - Attached vs detached containers, where `console.log()` goes, `docker attach` and `docker logs -f`
+- Interactive containers with `-i` and `-t`, using a Python app
+- Copying files with `docker cp`
 - The one trick that answers most questions: `--help`
 :::
 
@@ -31,10 +33,21 @@ Until now our image was called `609987c`, which is hard to remember. Give it a n
 docker build -t goals:latest .
 ```
 
-The name has two parts, **`name:tag`**:
+The full name has two parts, **`name:tag`**:
 
-- **name** (also called the *repository*): what the image is, like `goals` or `node`.
-- **tag**: which version, like `latest`, `v1` or `20-alpine`. If you leave it out, Docker uses `latest`.
+| Part | What it means | Example |
+|---|---|---|
+| **name** (also called the *repository*) | A **group** of images that belong together, which can contain more specialised versions | `node`, `python`, `goals` |
+| **tag** | One **specific image inside that group**: a version or variant | `14`, `20`, `20-alpine`, `latest` |
+
+Think of `node` as the whole shelf of Node.js images, and the tag as the exact one you take off the shelf: `node:14` is Node 14, `node:20-alpine` is Node 20 on the small Alpine Linux, and `node:latest` is the newest one.
+
+- If you leave the tag out, Docker uses **`latest`**: `FROM node` is the same as `FROM node:latest`.
+- For your own images the tag is whatever you choose: `goals:latest`, `goals:v1`, `goals:2026-12-10`.
+
+::: tip Pin a version in real projects
+`latest` changes over time, so `FROM node` might give you a different Node version next month. In real projects, pin it: `FROM node:20`. Your image then builds the same way every time.
+:::
 
 That's why you can write `FROM node:20`: `node` is the name and `20` is the tag. To give an existing image an extra name, use `docker tag`:
 
@@ -74,7 +87,7 @@ docker image prune -a
 ```
 
 - **`docker rmi`** removes one or more images, by name or ID.
-- **`docker image prune`** removes **dangling** images: the untagged `<none>` ones left behind when you rebuild with the same name.
+- **`docker image prune`** (note: `image`, not `images`) removes **dangling** images: the untagged `<none>` ones left behind when you rebuild with the same name.
 - **`docker image prune -a`** removes **every image no container is using**.
 
 ::: warn An image in use can't be removed
@@ -205,9 +218,130 @@ docker container prune
 - **`docker container prune`** removes **all stopped containers** at once.
 - Easiest of all: start containers with **`--rm`** and they clean themselves up when stopped. Perfect for our goals app, because every code change means a new image and a new container anyway.
 
-::: tip Copying files in and out: docker cp
-`docker cp` copies files between your computer and a container (running or stopped): `docker cp notes.txt goalsapp:/node-app/` copies in, `docker cp goalsapp:/node-app/notes.txt .` copies out. Handy for grabbing a log file, but don't use it to update code: rebuild the image instead.
+The usual clean-up flow for one container is **stop, then remove**:
+
+```bash
+docker stop goalsapp
+docker rm goalsapp
+```
+
+::: tip What does "Exited (137)" mean?
+In `docker ps -a`, the number after *Exited* is the app's **exit code**. `0` means it finished normally (like the Python app after printing its number). `137` means it was **killed**: for example when `docker stop` waited 10 seconds for the Node server to shut down and then forced it.
 :::
+
+### Copying files in and out: docker cp
+
+`docker cp` copies files between your computer and a container (running or stopped). The syntax is always **`docker cp SOURCE DESTINATION`**, and whichever side is the container is written as **`container:path`**.
+
+```bash
+docker cp dummy/. goalsapp:/test      # copy INTO the container
+docker cp goalsapp:/test dummy        # copy OUT of the container
+docker cp goalsapp:/test/test.txt .   # copy one file out, into the current folder
+```
+
+Reading `docker cp dummy/. goalsapp:/test` piece by piece:
+
+| Piece | Meaning |
+|---|---|
+| `dummy/.` | The **contents** of the `dummy` folder on your computer. The `/.` means "everything inside it", not the folder itself |
+| `goalsapp` | The **container** (name or ID) |
+| `:` | Separates the container from the path **inside** it |
+| `/test` | The folder inside the container where the files go (created if it doesn't exist) |
+
+Copying **out** is the same thing flipped: `goalsapp:/test` is the source, `dummy` (on your computer) is the destination.
+
+::: warn Don't use docker cp to update code
+It's handy for grabbing a log file or checking a config, but code copied into a running container is lost when the container is removed, and it isn't in the image. To change code, rebuild the image.
+:::
+
+## Interactive mode: -i and -t (a Python example)
+
+Not every container is a web server. Some apps **ask the user something**. My second project is a small Python script that asks for two numbers and prints a random number between them:
+
+### `rng.py`
+
+```python
+from random import randint
+
+min_number = int(input("Enter the minimum number: "))
+max_number = int(input("Enter the maximum number: "))
+
+if(max_number < min_number):
+    print("The maximum number must be greater than the minimum number")
+else:
+    random_number = randint(min_number, max_number)
+    print("The random number is: ",random_number)
+```
+
+### `Dockerfile`
+
+```dockerfile
+FROM python
+
+WORKDIR /app
+
+COPY . /app
+
+CMD ["python", "rng.py"]
+```
+
+Same idea as the Node app: start from the official **`python`** base image, copy the code in, and run the script when a container starts. There's no `EXPOSE` or `-p`: this app doesn't listen on any port, it talks through the terminal.
+
+```bash
+docker build -t rng .
+```
+
+### Running it: why you need -it
+
+```bash
+docker run rng
+```
+
+This **crashes** with `EOFError: EOF when reading a line`. By default a container's **input is closed**: `input()` waits for you to type, but nothing can ever arrive, so Python gives up.
+
+```bash
+docker run -it rng
+```
+
+Now it works: you see *Enter the minimum number:*, type `1`, then `10`, and get a random number. The two flags work as a pair:
+
+| Flag | Name | What it does |
+|---|---|---|
+| `-i` | interactive | Keeps the container's **input open**, so what you type reaches the app |
+| `-t` | tty | Gives the container a **terminal**, so you get a proper prompt and nicely shown output |
+
+Once the script prints its number it **ends**, so the container stops (`Exited (0)` in `docker ps -a`).
+
+### Restarting it: docker start -a -i
+
+To run the same container again, use `docker start`, but remember it's **detached by default**, so you'd neither see the question nor be able to answer it. You need both:
+
+```bash
+docker start -a -i rngapp
+```
+
+- **`-a`** (attach): show the container's output in your terminal.
+- **`-i`** (interactive): send what you type into the container.
+
+You don't need `-t` here: the container already got its terminal when it was created with `docker run -it`.
+
+[[demo:interactive]]
+
+::: key Which flags when?
+**Web server** (goals app): `docker run -d -p 3000:80 …`, no typing needed. **Interactive app** (rng, the Node REPL): `docker run -it …`, and `docker start -a -i …` to come back to it.
+:::
+
+## Putting it all together
+
+The goals app workflow with everything from this station:
+
+```bash
+docker build -t goals:latest .                                      # build and name the image
+docker run -p 3000:80 -d --rm --name goalsapp goals:latest          # run it: port, background, auto-remove, named
+docker logs -f goalsapp                                             # watch its output (Ctrl+C to stop watching)
+docker stop goalsapp                                                # stop it: --rm removes the container too
+docker image prune -a                                               # clean up every image no container uses
+```
 
 ## Try it
 
@@ -216,6 +350,21 @@ Here's a playground that behaves like Docker for the commands in this station. C
 [[demo:cli]]
 
 ::: quiz
+? Your Python container crashes with `EOFError` as soon as it asks for input. What's missing?
+- `-p`
+- `-d`
++ `-it`
+> `-i` keeps input open and `-t` gives it a terminal, so `input()` can receive what you type.
+? In `docker cp dummy/. goalsapp:/test`, what does `goalsapp:/test` mean?
++ The folder `/test` inside the container `goalsapp`
+- A file called `goalsapp` in the folder `/test` on your computer
+- An image called `goalsapp` with the tag `/test`
+> The colon separates the container name from the path inside it.
+? In `node:14`, what is `14`?
+- The image ID
++ The tag: a specific image inside the `node` group
+- The port the container uses
+> name = the group of images, tag = the specific version or variant.
 ? Your code hasn't changed and the stopped container `goalsapp` still exists. What's the quickest way to run the app again?
 - `docker run -p 3000:80 goals` again
 + `docker start goalsapp`
@@ -261,4 +410,7 @@ Here's a playground that behaves like Docker for the commands in this station. C
 - `docker run` is **attached** by default (`-d` to detach); `docker start` is **detached** by default (`-a` to attach).
 - Attached: `console.log()` shows live and the terminal is blocked. Detached: see it with `docker logs` (`-f` to follow) or `docker attach`.
 - An image can't be removed while any container (even a stopped one) uses it.
+- `name:tag`: the name is the group (`node`), the tag is the specific image (`14`). No tag means `latest`.
+- Apps that read input need **`-it`** with `docker run`, and **`-a -i`** with `docker start`.
+- `docker cp SOURCE DEST`, with the container side written as `container:/path`.
 :::

@@ -5,6 +5,8 @@
 <li>The everyday commands for <strong>containers</strong>: name, configure, list, remove</li>
 <li><code>docker start</code> vs <code>docker run</code>: restarting a stopped container</li>
 <li>Attached vs detached containers, where <code>console.log()</code> goes, <code>docker attach</code> and <code>docker logs -f</code></li>
+<li>Interactive containers with <code>-i</code> and <code>-t</code>, using a Python app</li>
+<li>Copying files with <code>docker cp</code></li>
 <li>The one trick that answers most questions: <code>--help</code></li>
 </ul>
 </div>
@@ -51,11 +53,37 @@
 <div class="hl"><pre><span></span><code>docker build -t goals:latest .
 </code></pre></div>
 
-<p>The name has two parts, <strong><code>name:tag</code></strong>:</p>
+<p>The full name has two parts, <strong><code>name:tag</code></strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it means</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>name</strong> (also called the <em>repository</em>)</td>
+<td>A <strong>group</strong> of images that belong together, which can contain more specialised versions</td>
+<td><code>node</code>, <code>python</code>, <code>goals</code></td>
+</tr>
+<tr>
+<td><strong>tag</strong></td>
+<td>One <strong>specific image inside that group</strong>: a version or variant</td>
+<td><code>14</code>, <code>20</code>, <code>20-alpine</code>, <code>latest</code></td>
+</tr>
+</tbody>
+</table>
+<p>Think of <code>node</code> as the whole shelf of Node.js images, and the tag as the exact one you take off the shelf: <code>node:14</code> is Node 14, <code>node:20-alpine</code> is Node 20 on the small Alpine Linux, and <code>node:latest</code> is the newest one.</p>
 <ul>
-<li><strong>name</strong> (also called the <em>repository</em>): what the image is, like <code>goals</code> or <code>node</code>.</li>
-<li><strong>tag</strong>: which version, like <code>latest</code>, <code>v1</code> or <code>20-alpine</code>. If you leave it out, Docker uses <code>latest</code>.</li>
+<li>If you leave the tag out, Docker uses <strong><code>latest</code></strong>: <code>FROM node</code> is the same as <code>FROM node:latest</code>.</li>
+<li>For your own images the tag is whatever you choose: <code>goals:latest</code>, <code>goals:v1</code>, <code>goals:2026-12-10</code>.</li>
 </ul>
+<div class="box tip">
+<p class="box-t">Pin a version in real projects</p>
+<p><code>latest</code> changes over time, so <code>FROM node</code> might give you a different Node version next month. In real projects, pin it: <code>FROM node:20</code>. Your image then builds the same way every time.</p>
+</div>
 <p>That's why you can write <code>FROM node:20</code>: <code>node</code> is the name and <code>20</code> is the tag. To give an existing image an extra name, use <code>docker tag</code>:</p>
 <div class="hl"><pre><span></span><code>docker tag goals:latest goals:v1
 </code></pre></div>
@@ -85,7 +113,7 @@ docker image prune -a
 
 <ul>
 <li><strong><code>docker rmi</code></strong> removes one or more images, by name or ID.</li>
-<li><strong><code>docker image prune</code></strong> removes <strong>dangling</strong> images: the untagged <code>&lt;none&gt;</code> ones left behind when you rebuild with the same name.</li>
+<li><strong><code>docker image prune</code></strong> (note: <code>image</code>, not <code>images</code>) removes <strong>dangling</strong> images: the untagged <code>&lt;none&gt;</code> ones left behind when you rebuild with the same name.</li>
 <li><strong><code>docker image prune -a</code></strong> removes <strong>every image no container is using</strong>.</li>
 </ul>
 <div class="box warn">
@@ -266,14 +294,157 @@ docker container prune
 <li><strong><code>docker container prune</code></strong> removes <strong>all stopped containers</strong> at once.</li>
 <li>Easiest of all: start containers with <strong><code>--rm</code></strong> and they clean themselves up when stopped. Perfect for our goals app, because every code change means a new image and a new container anyway.</li>
 </ul>
+<p>The usual clean-up flow for one container is <strong>stop, then remove</strong>:</p>
+<div class="hl"><pre><span></span><code>docker stop goalsapp
+docker rm goalsapp
+</code></pre></div>
+
 <div class="box tip">
-<p class="box-t">Copying files in and out: docker cp</p>
-<p><code>docker cp</code> copies files between your computer and a container (running or stopped): <code>docker cp notes.txt goalsapp:/node-app/</code> copies in, <code>docker cp goalsapp:/node-app/notes.txt .</code> copies out. Handy for grabbing a log file, but don't use it to update code: rebuild the image instead.</p>
+<p class="box-t">What does &quot;Exited (137)&quot; mean?</p>
+<p>In <code>docker ps -a</code>, the number after <em>Exited</em> is the app's <strong>exit code</strong>. <code>0</code> means it finished normally (like the Python app after printing its number). <code>137</code> means it was <strong>killed</strong>: for example when <code>docker stop</code> waited 10 seconds for the Node server to shut down and then forced it.</p>
 </div>
+<h3>Copying files in and out: docker cp</h3>
+<p><code>docker cp</code> copies files between your computer and a container (running or stopped). The syntax is always <strong><code>docker cp SOURCE DESTINATION</code></strong>, and whichever side is the container is written as <strong><code>container:path</code></strong>.</p>
+<div class="hl"><pre><span></span><code>docker cp dummy/. goalsapp:/test      <span class="c1"># copy INTO the container</span>
+docker cp goalsapp:/test dummy        <span class="c1"># copy OUT of the container</span>
+docker cp goalsapp:/test/test.txt .   <span class="c1"># copy one file out, into the current folder</span>
+</code></pre></div>
+
+<p>Reading <code>docker cp dummy/. goalsapp:/test</code> piece by piece:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dummy/.</code></td>
+<td>The <strong>contents</strong> of the <code>dummy</code> folder on your computer. The <code>/.</code> means "everything inside it", not the folder itself</td>
+</tr>
+<tr>
+<td><code>goalsapp</code></td>
+<td>The <strong>container</strong> (name or ID)</td>
+</tr>
+<tr>
+<td><code>:</code></td>
+<td>Separates the container from the path <strong>inside</strong> it</td>
+</tr>
+<tr>
+<td><code>/test</code></td>
+<td>The folder inside the container where the files go (created if it doesn't exist)</td>
+</tr>
+</tbody>
+</table>
+<p>Copying <strong>out</strong> is the same thing flipped: <code>goalsapp:/test</code> is the source, <code>dummy</code> (on your computer) is the destination.</p>
+<div class="box warn">
+<p class="box-t">Don&#x27;t use docker cp to update code</p>
+<p>It's handy for grabbing a log file or checking a config, but code copied into a running container is lost when the container is removed, and it isn't in the image. To change code, rebuild the image.</p>
+</div>
+<h2 id="managing--interactive-mode-i-and-t-a-python-example">Interactive mode: -i and -t (a Python example)</h2>
+<p>Not every container is a web server. Some apps <strong>ask the user something</strong>. My second project is a small Python script that asks for two numbers and prints a random number between them:</p>
+<h3><code>rng.py</code></h3>
+<div class="hl"><pre><span></span><code><span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">randint</span>
+
+<span class="n">min_number</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">&quot;Enter the minimum number: &quot;</span><span class="p">))</span>
+<span class="n">max_number</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">&quot;Enter the maximum number: &quot;</span><span class="p">))</span>
+
+<span class="k">if</span><span class="p">(</span><span class="n">max_number</span> <span class="o">&lt;</span> <span class="n">min_number</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The maximum number must be greater than the minimum number&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">random_number</span> <span class="o">=</span> <span class="n">randint</span><span class="p">(</span><span class="n">min_number</span><span class="p">,</span> <span class="n">max_number</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;The random number is: &quot;</span><span class="p">,</span><span class="n">random_number</span><span class="p">)</span>
+</code></pre></div>
+
+<h3><code>Dockerfile</code></h3>
+<div class="hl"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">python</span>
+
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+
+<span class="k">COPY</span><span class="w"> </span>. /app
+
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;python&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;rng.py&quot;</span><span class="p">]</span>
+</code></pre></div>
+
+<p>Same idea as the Node app: start from the official <strong><code>python</code></strong> base image, copy the code in, and run the script when a container starts. There's no <code>EXPOSE</code> or <code>-p</code>: this app doesn't listen on any port, it talks through the terminal.</p>
+<div class="hl"><pre><span></span><code>docker build -t rng .
+</code></pre></div>
+
+<h3>Running it: why you need -it</h3>
+<div class="hl"><pre><span></span><code>docker run rng
+</code></pre></div>
+
+<p>This <strong>crashes</strong> with <code>EOFError: EOF when reading a line</code>. By default a container's <strong>input is closed</strong>: <code>input()</code> waits for you to type, but nothing can ever arrive, so Python gives up.</p>
+<div class="hl"><pre><span></span><code>docker run -it rng
+</code></pre></div>
+
+<p>Now it works: you see <em>Enter the minimum number:</em>, type <code>1</code>, then <code>10</code>, and get a random number. The two flags work as a pair:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Name</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-i</code></td>
+<td>interactive</td>
+<td>Keeps the container's <strong>input open</strong>, so what you type reaches the app</td>
+</tr>
+<tr>
+<td><code>-t</code></td>
+<td>tty</td>
+<td>Gives the container a <strong>terminal</strong>, so you get a proper prompt and nicely shown output</td>
+</tr>
+</tbody>
+</table>
+<p>Once the script prints its number it <strong>ends</strong>, so the container stops (<code>Exited (0)</code> in <code>docker ps -a</code>).</p>
+<h3>Restarting it: docker start -a -i</h3>
+<p>To run the same container again, use <code>docker start</code>, but remember it's <strong>detached by default</strong>, so you'd neither see the question nor be able to answer it. You need both:</p>
+<div class="hl"><pre><span></span><code>docker start -a -i rngapp
+</code></pre></div>
+
+<ul>
+<li><strong><code>-a</code></strong> (attach): show the container's output in your terminal.</li>
+<li><strong><code>-i</code></strong> (interactive): send what you type into the container.</li>
+</ul>
+<p>You don't need <code>-t</code> here: the container already got its terminal when it was created with <code>docker run -it</code>.</p>
+<div class="demo" data-demo="interactive"></div>
+<div class="box key">
+<p class="box-t">Which flags when?</p>
+<p><strong>Web server</strong> (goals app): <code>docker run -d -p 3000:80 …</code>, no typing needed. <strong>Interactive app</strong> (rng, the Node REPL): <code>docker run -it …</code>, and <code>docker start -a -i …</code> to come back to it.</p>
+</div>
+<h2 id="managing--putting-it-all-together">Putting it all together</h2>
+<p>The goals app workflow with everything from this station:</p>
+<div class="hl"><pre><span></span><code>docker build -t goals:latest .                                      <span class="c1"># build and name the image</span>
+docker run -p <span class="m">3000</span>:80 -d --rm --name goalsapp goals:latest          <span class="c1"># run it: port, background, auto-remove, named</span>
+docker logs -f goalsapp                                             <span class="c1"># watch its output (Ctrl+C to stop watching)</span>
+docker stop goalsapp                                                <span class="c1"># stop it: --rm removes the container too</span>
+docker image prune -a                                               <span class="c1"># clean up every image no container uses</span>
+</code></pre></div>
+
 <h2 id="managing--try-it">Try it</h2>
 <p>Here's a playground that behaves like Docker for the commands in this station. Click the buttons in order, or type your own commands. Try breaking things too: remove an image a container is using, or reuse a container name.</p>
 <div class="demo" data-demo="cli"></div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="2"><p class="qt">Your Python container crashes with <code>EOFError</code> as soon as it asks for input. What's missing?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>-p</code></button>
+<button class="opt" type="button" data-i="1"><code>-d</code></button>
+<button class="opt" type="button" data-i="2"><code>-it</code></button>
+</div><p class="exp" hidden><code>-i</code> keeps input open and <code>-t</code> gives it a terminal, so <code>input()</code> can receive what you type.</p></div>
+<div class="q" data-correct="0"><p class="qt">In <code>docker cp dummy/. goalsapp:/test</code>, what does <code>goalsapp:/test</code> mean?</p><div class="opts">
+<button class="opt" type="button" data-i="0">The folder <code>/test</code> inside the container <code>goalsapp</code></button>
+<button class="opt" type="button" data-i="1">A file called <code>goalsapp</code> in the folder <code>/test</code> on your computer</button>
+<button class="opt" type="button" data-i="2">An image called <code>goalsapp</code> with the tag <code>/test</code></button>
+</div><p class="exp" hidden>The colon separates the container name from the path inside it.</p></div>
+<div class="q" data-correct="1"><p class="qt">In <code>node:14</code>, what is <code>14</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">The image ID</button>
+<button class="opt" type="button" data-i="1">The tag: a specific image inside the <code>node</code> group</button>
+<button class="opt" type="button" data-i="2">The port the container uses</button>
+</div><p class="exp" hidden>name = the group of images, tag = the specific version or variant.</p></div>
 <div class="q" data-correct="1"><p class="qt">Your code hasn't changed and the stopped container <code>goalsapp</code> still exists. What's the quickest way to run the app again?</p><div class="opts">
 <button class="opt" type="button" data-i="0"><code>docker run -p 3000:80 goals</code> again</button>
 <button class="opt" type="button" data-i="1"><code>docker start goalsapp</code></button>
@@ -320,5 +491,8 @@ docker container prune
 <li><code>docker run</code> is <strong>attached</strong> by default (<code>-d</code> to detach); <code>docker start</code> is <strong>detached</strong> by default (<code>-a</code> to attach).</li>
 <li>Attached: <code>console.log()</code> shows live and the terminal is blocked. Detached: see it with <code>docker logs</code> (<code>-f</code> to follow) or <code>docker attach</code>.</li>
 <li>An image can't be removed while any container (even a stopped one) uses it.</li>
+<li><code>name:tag</code>: the name is the group (<code>node</code>), the tag is the specific image (<code>14</code>). No tag means <code>latest</code>.</li>
+<li>Apps that read input need <strong><code>-it</code></strong> with <code>docker run</code>, and <strong><code>-a -i</code></strong> with <code>docker start</code>.</li>
+<li><code>docker cp SOURCE DEST</code>, with the container side written as <code>container:/path</code>.</li>
 </ul>
 </div>
